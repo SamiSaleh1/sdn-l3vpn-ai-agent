@@ -1,0 +1,29 @@
+name: sdn
+
+topology:
+  nodes:
+    pe1:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux:26.7.2
+    p:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux:26.7.2
+    pe2:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux:26.7.2
+    ce1:
+      kind: frr
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+    ce2:
+      kind: frr
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  links:
+    - endpoints: ["ce1:eth1", "pe1:e1-1"]
+    - endpoints: ["pe1:e1-2", "p:e1-1"]
+    - endpoints: ["p:e1-2", "pe2:e1-2"]
+    - endpoints: ["pe2:e1-1", "ce2:eth1"]
