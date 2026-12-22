@@ -5,20 +5,25 @@ topology:
     pe1:
       kind: nokia_srlinux
       image: ghcr.io/nokia/srlinux:26.7.2
+      startup-config: configs/pe1.cli
     p:
       kind: nokia_srlinux
       image: ghcr.io/nokia/srlinux:26.7.2
+      startup-config: configs/p.cli
     pe2:
       kind: nokia_srlinux
       image: ghcr.io/nokia/srlinux:26.7.2
+      startup-config: configs/pe2.cli
     ce1:
       kind: frr
       image: quay.io/frrouting/frr:containerlab-10.7.1
+      startup-config: configs/ce1.conf
       daemons:
         - bgpd
     ce2:
       kind: frr
       image: quay.io/frrouting/frr:containerlab-10.7.1
+      startup-config: configs/ce2.conf
       daemons:
         - bgpd
 
