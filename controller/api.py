@@ -13,9 +13,11 @@ from fastapi.responses import JSONResponse
 
 from controller.checks import Conflict, check_conflicts, check_service
 from controller.deploy import Change, DeployError, deploy
+from controller.gnmi import RouterError
+from controller.gnmi import read as gnmi_read
 from controller.gnmi import send as gnmi_send
 from controller.model import SERVICE, InvalidRequest, load_model, read_service
-from controller.srlinux import paths_to_delete, translate
+from controller.srlinux import paths_to_delete, state_paths, translate
 from controller.store import Store
 
 SERVICES_URL = "/restconf/data/ietf-l3vpn-ntw:l3vpn-ntw/vpn-services"
@@ -38,11 +40,6 @@ async def json_body(request: Request) -> object:
         raise RestconfError(400, "malformed-message", f"The body is not correct JSON: {err}") from err
 
 
-def with_status(row: dict) -> dict:
-    """Return the stored service with its read-only status."""
-    return {**row["body"], "status": {"oper-status": {"status": f"ietf-vpn-common:{row['status']}"}}}
-
-
 def deploy_error(err: DeployError) -> RestconfError:
     if err.uncertain:
         routers = ", ".join(err.uncertain)
@@ -50,8 +47,10 @@ def deploy_error(err: DeployError) -> RestconfError:
     return RestconfError(500, "operation-failed", f"{err}. The change is undone on every router, in 2 minutes at most")
 
 
-def create_app(db_path: str | None = None, send: Callable = gnmi_send) -> FastAPI:
-    """Create the application. The tests replace "send" with simulated routers."""
+def create_app(
+    db_path: str | None = None, send: Callable = gnmi_send, read: Callable = gnmi_read
+) -> FastAPI:
+    """Create the application. The tests replace "send" and "read" with simulated routers."""
     app = FastAPI(title="SDN controller: L3VPN services", default_response_class=YangJSON)
     model = load_model()
     inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
@@ -68,6 +67,18 @@ def create_app(db_path: str | None = None, send: Callable = gnmi_send) -> FastAP
         if row is None:
             raise RestconfError(404, "invalid-value", f"No VPN service named {vpn_id}")
         return row
+
+    def with_status(row: dict) -> dict:
+        """Return the stored service with its status, read from the routers."""
+        status = "op-up"
+        try:
+            for pe, paths in state_paths(row["body"]).items():
+                values = read(inventory[pe]["address"], paths)
+                if len(values) != len(paths) or any(v not in ("up", "established") for v in values):
+                    status = "op-down"
+        except RouterError:
+            status = "op-unknown"  # a router does not answer
+        return {**row["body"], "status": {"oper-status": {"status": f"ietf-vpn-common:{status}"}}}
 
     @app.get(SERVICES_URL)
     def list_services() -> YangJSON:
@@ -94,7 +105,7 @@ def create_app(db_path: str | None = None, send: Callable = gnmi_send) -> FastAP
             except Conflict as err:
                 raise RestconfError(409, "in-use", str(err)) from err
             # Saved first, so that a service on the routers is always known here.
-            vni = store.add(service, "op-unknown")
+            vni = store.add(service)
             if vni is None:
                 raise RestconfError(409, "resource-denied", "No VNI is free")
             changes = {

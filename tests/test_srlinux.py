@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from controller.model import SERVICE
-from controller.srlinux import to_cli, translate
+from controller.srlinux import state_paths, to_cli, translate
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -48,3 +48,11 @@ def test_vni_name_and_targets_come_from_the_service():
     assert f"{vpn} route-target export-rt target:10.0.0.9:9" in lines
     assert "set / tunnel-interface vxlan1 vxlan-interface 123 ingress vni 123" in lines
     assert not [line for line in lines if "cust-a" in line]
+
+
+def test_state_paths():
+    assert state_paths(load("cust-a"))["pe2"] == [
+        "/network-instance[name=cust-a]/oper-state",
+        "/network-instance[name=cust-a]/protocols/bgp/neighbor[peer-address=192.168.2.2]/session-state",
+    ]
+    assert state_paths(load("cust-a-static"))["pe1"] == ["/network-instance[name=cust-a-static]/oper-state"]

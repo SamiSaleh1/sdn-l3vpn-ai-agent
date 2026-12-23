@@ -27,7 +27,7 @@ controller requires; list keys are always required.
 | `vpn-name`, `vpn-description`, `customer-name` | no | Stored and displayed only |
 | `vpn-type` | no | Only `l3vpn` |
 | `vpn-service-topology` | no | Only `any-to-any`, the default of the RFC |
-| `status/oper-status` | read-only | Reported by the controller |
+| `status/oper-status` | read-only | Read from the routers: `op-up` if the network instance is up and the BGP sessions with the customers are established on every PE, `op-unknown` if a PE does not answer, `op-down` otherwise |
 
 ### VPN instance profile (values shared by the PEs)
 

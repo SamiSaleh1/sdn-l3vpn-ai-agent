@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from pygnmi.create_gnmi_path import gnmi_path_degenerator
 from pygnmi.spec.v080 import gnmi_pb2, gnmi_pb2_grpc
 
-from controller.gnmi import RouterError, commit_extension, send
+from controller.gnmi import RouterError, commit_extension, read, send
 from controller.srlinux import paths_to_delete
 
 CONFIG = {"/interface[name=ethernet-1/1]": {"admin-state": "enable"}}
@@ -45,15 +45,25 @@ class SimulatedRouter(gnmi_pb2_grpc.gNMIServicer):
     def __init__(self):
         self.requests = []
         self.refuse = None
+        self.refuse_code = grpc.StatusCode.INVALID_ARGUMENT
 
     def _check_password(self, context):
         if dict(context.invocation_metadata()).get("password") != "test-password":
             context.abort(grpc.StatusCode.UNAUTHENTICATED, "wrong password")
 
+    def Get(self, request, context):
+        self._check_password(context)
+        if self.refuse:
+            context.abort(self.refuse_code, self.refuse)
+        self.requests.append(request)
+        value = gnmi_pb2.TypedValue(json_ietf_val=b'"up"')
+        updates = [gnmi_pb2.Update(path=path, val=value) for path in request.path]
+        return gnmi_pb2.GetResponse(notification=[gnmi_pb2.Notification(update=updates)])
+
     def Set(self, request, context):
         self._check_password(context)
         if self.refuse:
-            context.abort(grpc.StatusCode.INVALID_ARGUMENT, self.refuse)
+            context.abort(self.refuse_code, self.refuse)
         self.requests.append(request)
         return gnmi_pb2.SetResponse(timestamp=1)
 
@@ -144,3 +154,21 @@ def test_commit_extension_reaches_the_router(router):
     send("localhost", commit=("confirm", "abc"), port=router.port)
     (request,) = router.requests
     assert request.extension[0] == commit_extension("confirm", "abc")
+
+
+def test_read(router):
+    assert read("localhost", ["/system/a", "/system/b"], port=router.port) == ["up", "up"]
+    assert router.requests[0].type == gnmi_pb2.GetRequest.ALL
+    read("localhost", ["/system/a"], config_only=True, port=router.port)
+    assert router.requests[1].type == gnmi_pb2.GetRequest.CONFIG
+
+
+def test_read_a_path_that_does_not_exist(router):
+    router.refuse, router.refuse_code = "no such path", grpc.StatusCode.NOT_FOUND
+    assert read("localhost", ["/system/a"], port=router.port) == []
+
+
+def test_read_is_refused(router):
+    router.refuse = "bad path"
+    with pytest.raises(RouterError, match="bad path"):
+        read("localhost", ["/system/a"], port=router.port)

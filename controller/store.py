@@ -11,10 +11,9 @@ class Store:
         self.path = path
         with closing(self._connect()) as db, db:
             db.execute(
-                "CREATE TABLE IF NOT EXISTS service ("
+                "CREATE TABLE IF NOT EXISTS vpn_service ("
                 " vpn_id TEXT PRIMARY KEY,"
                 " vni INTEGER NOT NULL UNIQUE,"
-                " status TEXT NOT NULL,"
                 " body TEXT NOT NULL)"
             )
 
@@ -25,24 +24,24 @@ class Store:
 
     def all(self) -> list[dict]:
         with closing(self._connect()) as db:
-            rows = db.execute("SELECT * FROM service ORDER BY vpn_id").fetchall()
+            rows = db.execute("SELECT * FROM vpn_service ORDER BY vpn_id").fetchall()
         return [{**row, "body": json.loads(row["body"])} for row in map(dict, rows)]
 
     def get(self, vpn_id: str) -> dict | None:
         return next((row for row in self.all() if row["vpn_id"] == vpn_id), None)
 
-    def add(self, service: dict, status: str) -> int | None:
+    def add(self, service: dict) -> int | None:
         """Save a service and return its VNI, or None if no VNI is free."""
         used = {row["vni"] for row in self.all()}
         vni = next((number for number in VNI_RANGE if number not in used), None)
         if vni is not None:
             with closing(self._connect()) as db, db:
                 db.execute(
-                    "INSERT INTO service VALUES (?, ?, ?, ?)",
-                    (service["vpn-id"], vni, status, json.dumps(service)),
+                    "INSERT INTO vpn_service VALUES (?, ?, ?)",
+                    (service["vpn-id"], vni, json.dumps(service)),
                 )
         return vni
 
     def delete(self, vpn_id: str) -> None:
         with closing(self._connect()) as db, db:
-            db.execute("DELETE FROM service WHERE vpn_id = ?", (vpn_id,))
+            db.execute("DELETE FROM vpn_service WHERE vpn_id = ?", (vpn_id,))

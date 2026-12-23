@@ -62,7 +62,7 @@ def lab():
 
 @pytest.fixture
 def client(lab, tmp_path):
-    return TestClient(create_app(str(tmp_path / "test.db"), lab.send))
+    return TestClient(create_app(str(tmp_path / "test.db"), lab.send, lambda address, paths: []))
 
 
 def error_tag(response):

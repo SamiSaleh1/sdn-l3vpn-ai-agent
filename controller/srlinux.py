@@ -161,6 +161,21 @@ def _static_routes(ports: list[dict]) -> dict:
     return {"static-routes": {"route": routes}, "next-hop-groups": {"group": groups}}
 
 
+def state_paths(service: dict) -> dict[str, list[str]]:
+    """Return, for each PE, the paths that show if the VPN works.
+
+    The network instance must be "up", and the BGP session with each customer
+    must be "established".
+    """
+    instance = f"/network-instance[name={service['vpn-id']}]"
+    paths = {node["ne-id"]: [f"{instance}/oper-state"] for node in service["vpn-nodes"]["vpn-node"]}
+    for pe, port in accesses(service):
+        if "bgp" in _routing(port):
+            neighbor = f"neighbor[peer-address={_customer_address(port)}]"
+            paths[pe].append(f"{instance}/protocols/bgp/{neighbor}/session-state")
+    return paths
+
+
 def to_cli(config: dict[str, dict]) -> list[str]:
     """Write the configuration of one PE as SR Linux "set /" commands."""
     lines = []

@@ -6,9 +6,19 @@ import pytest
 from fastapi.testclient import TestClient
 
 from controller.api import SERVICES_URL, create_app
+from controller.gnmi import RouterError
 from controller.model import SERVICE
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+
+
+def accept(*args, **kwargs):
+    """A router that accepts every change."""
+
+
+def no_state(address, paths):
+    """A router where the VPN has no state yet."""
+    return []
 
 
 @pytest.fixture
@@ -18,7 +28,7 @@ def database(tmp_path):
 
 @pytest.fixture
 def client(database):
-    return TestClient(create_app(database, lambda *args, **kwargs: None))
+    return TestClient(create_app(database, accept, no_state))
 
 
 @pytest.fixture
@@ -48,7 +58,7 @@ def test_create_read_delete(client, body):
     assert read.status_code == 200
     assert read.headers["content-type"] == "application/yang-data+json"
     service = read.json()[SERVICE][0]
-    assert service.pop("status") == {"oper-status": {"status": "ietf-vpn-common:op-unknown"}}
+    assert service.pop("status") == {"oper-status": {"status": "ietf-vpn-common:op-down"}}
     assert service == body[SERVICE][0]
 
     assert client.delete(url).status_code == 204
@@ -59,7 +69,7 @@ def test_create_read_delete(client, body):
 
 def test_services_survive_a_restart(client, database, body):
     client.post(SERVICES_URL, json=body)
-    restarted = TestClient(create_app(database, lambda *args, **kwargs: None))
+    restarted = TestClient(create_app(database, accept, no_state))
     assert restarted.get(f"{SERVICES_URL}/vpn-service=cust-a").status_code == 200
 
 
@@ -170,3 +180,32 @@ def test_wrong_static_prefix(client):
     response = client.post(SERVICES_URL, json=body)
     assert response.status_code == 400
     assert "172.16.1.5/24 has host bits set" in error(response)["error-message"]
+
+
+UP, CONNECTING, DOWN = ["up", "established"], ["up", "active"], ["down", "idle"]
+
+
+@pytest.mark.parametrize(
+    "pe1, pe2, expected",
+    [
+        (UP, UP, "op-up"),
+        (UP, CONNECTING, "op-down"),
+        (DOWN, UP, "op-down"),
+        (UP, ["up"], "op-down"),
+        (UP, [], "op-down"),
+        (UP, [{"oper-state": "down"}, "idle"], "op-down"),
+        (UP, None, "op-unknown"),
+    ],
+)
+def test_status_comes_from_the_routers(database, body, pe1, pe2, expected):
+    def read(address, paths):
+        assert len(paths) == 2
+        values = {"clab-sdn-pe1": pe1, "clab-sdn-pe2": pe2}[address]
+        if values is None:
+            raise RouterError("no answer")
+        return values
+
+    client = TestClient(create_app(database, accept, read))
+    client.post(SERVICES_URL, json=body)
+    service = client.get(f"{SERVICES_URL}/vpn-service=cust-a").json()[SERVICE][0]
+    assert service["status"]["oper-status"]["status"] == f"ietf-vpn-common:{expected}"
