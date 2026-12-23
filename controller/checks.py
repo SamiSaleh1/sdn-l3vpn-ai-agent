@@ -1,7 +1,7 @@
 """Checks that YANG cannot do: they need the inventory or the other services."""
 import re
 from collections.abc import Iterator
-from ipaddress import ip_address, ip_interface
+from ipaddress import ip_address, ip_interface, ip_network
 
 from controller.model import InvalidRequest
 
@@ -59,10 +59,29 @@ def _check_link(pe: str, access: dict) -> None:
         used = routing["bgp"]["neighbor"]
     else:
         static = routing.get("static", {}).get("cascaded-lan-prefixes", {})
-        used = [route["next-hop"] for route in static.get("ipv4-lan-prefixes", [])]
+        routes = static.get("ipv4-lan-prefixes", [])
+        for route in routes:
+            try:
+                ip_network(route["lan"])
+            except ValueError as err:
+                raise InvalidRequest(f"{where}: lan: {err}") from err
+        used = [route["next-hop"] for route in routes]
     for address in used:
         if address != str(customer):
             raise InvalidRequest(f"{where}: {address} is not the customer address {customer}")
+
+
+def _check_route_targets(profile: dict) -> None:
+    """SR Linux has one field for the import target and one for the export target."""
+    directions = []
+    for target in profile["address-family"][0]["vpn-targets"]["vpn-target"]:
+        value = _only(target["route-targets"], "route-targets")["route-target"]
+        if not re.match(r"[012]:", value):
+            raise InvalidRequest(f"Route target {value}: only types 0, 1 and 2 are supported")
+        kind = target["route-target-type"]
+        directions += ["export", "import"] if kind == "both" else [kind]
+    if sorted(directions) != ["export", "import"]:
+        raise InvalidRequest("A profile needs one route target for import and one for export")
 
 
 def check_service(service: dict, inventory: dict) -> None:
@@ -74,13 +93,7 @@ def check_service(service: dict, inventory: dict) -> None:
             "(32 characters at most); 'default' and 'mgmt' are reserved"
         )
     for profile in profiles(service):
-        kinds = {
-            target["route-target-type"]
-            for family in profile["address-family"]
-            for target in family["vpn-targets"]["vpn-target"]
-        }
-        if "both" not in kinds and kinds != {"import", "export"}:
-            raise InvalidRequest("An any-to-any VPN needs route targets for import and export")
+        _check_route_targets(profile)
     nodes = [node["ne-id"] for node in service["vpn-nodes"]["vpn-node"]]
     for pe in nodes:
         if pe not in inventory:

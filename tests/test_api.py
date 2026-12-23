@@ -112,7 +112,19 @@ CASES = {
         lambda b: profile(b)["address-family"][0]["vpn-targets"]["vpn-target"][0].update(
             {"route-target-type": "import"}
         ),
-        "import and export",
+        "one route target for import and one for export",
+    ),
+    "route target type 6": (
+        lambda b: profile(b)["address-family"][0]["vpn-targets"]["vpn-target"][0].update(
+            {"route-targets": [{"route-target": "6:00:11:22:33:44:55"}]}
+        ),
+        "only types 0, 1 and 2",
+    ),
+    "two route targets": (
+        lambda b: profile(b)["address-family"][0]["vpn-targets"]["vpn-target"][0]["route-targets"].append(
+            {"route-target": "0:65000:200"}
+        ),
+        "exactly one entry",
     ),
 }
 
@@ -149,3 +161,12 @@ def test_shared_rd_and_route_target(body):
     profile(other)["rd-suffix"] = 101
     with pytest.raises(Conflict, match="route target"):
         check_conflicts(other[SERVICE][0], [body[SERVICE][0]])
+
+
+def test_wrong_static_prefix(client):
+    body = json.loads((EXAMPLES / "cust-a-static.json").read_text(encoding="utf-8"))
+    static = link(body)["routing-protocols"]["routing-protocol"][0]["static"]
+    static["cascaded-lan-prefixes"]["ipv4-lan-prefixes"][0]["lan"] = "172.16.1.5/24"
+    response = client.post(SERVICES_URL, json=body)
+    assert response.status_code == 400
+    assert "172.16.1.5/24 has host bits set" in error(response)["error-message"]

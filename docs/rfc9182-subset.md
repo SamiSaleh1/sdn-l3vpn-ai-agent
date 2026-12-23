@@ -108,9 +108,27 @@ They are written in `controller/checks.py`:
 - `interface-id` is a customer port of this PE and is not used by another VPN;
 - the PE and CE addresses are different and in the same network;
 - `neighbor` and the static `next-hop` are equal to `customer-address`;
-- the VPN has route targets for both import and export;
+- the profile has one route target for import and one for export (or one for both), of
+  type 0, 1 or 2: SR Linux has one field for each direction;
+- a static `lan` is a network address, such as `172.16.1.0/24`;
 - `rd-suffix` and the route targets are not used by another VPN;
 - one address, one profile per PE and one routing protocol per customer link.
+
+## Translation to SR Linux
+
+`controller/srlinux.py` turns a request into the configuration of each PE:
+
+| Request | SR Linux |
+|---|---|
+| `vpn-id` | name of the `network-instance`, type `ip-vrf` |
+| `interface-id`, `local-address`, `prefix-length` | `interface`, `subinterface 0`, `ipv4 address` |
+| `router-id` and `rd-suffix` | `route-distinguisher rd 10.0.0.1:100` |
+| `route-target` `0:65000:100` | `export-rt` and `import-rt` `target:65000:100` |
+| `local-as`, `peer-as`, `customer-address` | `protocols bgp`: `autonomous-system`, `group`, `neighbor` |
+| `lan`, `next-hop` | `static-routes` and `next-hop-groups` |
+| (chosen by the controller) | `vxlan-interface`, `vni` and `evi`, all with the same number |
+
+`python tools/show_config.py examples/cust-a.json` shows the result.
 
 ## Validator: yangson
 
