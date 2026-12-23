@@ -187,3 +187,11 @@ def _write(words: list[str], value: object, lines: list[str]) -> None:
     else:
         text = str(value).lower() if isinstance(value, bool) else str(value)
         lines.append(" ".join([*words, text]))
+
+
+def paths_to_delete(config: dict[str, dict]) -> list[str]:
+    """Return the paths that remove a VPN from one PE.
+
+    The policy stays, because other VPNs may use it.
+    """
+    return [path for path in config if path != POLICY_PATH]
