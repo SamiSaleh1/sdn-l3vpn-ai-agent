@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from controller.api import SERVICES_URL  # noqa: E402
-from controller.gnmi import ROLLBACK_SECONDS, RouterError, read  # noqa: E402
+from controller.gnmi import CONNECT_SECONDS, ROLLBACK_SECONDS, RouterError, read  # noqa: E402
 from controller.model import SERVICE  # noqa: E402
 from controller.srlinux import paths_to_delete, translate  # noqa: E402
 
@@ -70,10 +70,12 @@ def snapshot() -> dict[str, list]:
     """Read the parts of the PEs' configuration that the VPN uses."""
     inventory = json.loads((ROOT / "controller" / "inventory.json").read_text(encoding="utf-8"))
     config = translate(json.loads(BODY)[SERVICE][0], 100)
-    return {
-        pe: [read(inventory[pe]["address"], [path], config_only=True) for path in paths_to_delete(config[pe])]
-        for pe in config
-    }
+
+    def read_config(pe: str, path: str) -> list:
+        address = inventory[pe]["address"]
+        return read(address, [path], config_only=True, connect_seconds=CONNECT_SECONDS)
+
+    return {pe: [read_config(pe, path) for path in paths_to_delete(config[pe])] for pe in config}
 
 
 def run() -> None:

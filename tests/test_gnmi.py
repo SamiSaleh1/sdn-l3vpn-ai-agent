@@ -1,6 +1,9 @@
 """Tests of the gNMI part with a simulated router: a small gNMI server with TLS."""
 import datetime
 import json
+import socket
+import threading
+import time
 from concurrent import futures
 
 import grpc
@@ -126,7 +129,8 @@ def test_no_password(router, monkeypatch):
         send("localhost", CONFIG, port=router.port)
 
 
-def test_certificate_from_another_authority(router, tmp_path):
+def test_certificate_from_another_authority(router, tmp_path, monkeypatch):
+    monkeypatch.setattr("controller.gnmi.CONNECT_SECONDS", 2)
     other, _ = make_certificate("other-ca")
     (tmp_path / "ca.pem").write_bytes(pem(other))
     with pytest.raises(RouterError, match="no secure connection"):
@@ -172,3 +176,37 @@ def test_read_is_refused(router):
     router.refuse = "bad path"
     with pytest.raises(RouterError, match="bad path"):
         read("localhost", ["/system/a"], port=router.port)
+
+
+def test_a_router_that_is_silent_for_a_moment(router):
+    """The port accepts the connection, but nothing answers during 7 seconds."""
+    silent_until = time.monotonic() + 7
+    door = socket.create_server(("localhost", 0))
+
+    def copy(source, destination):
+        try:
+            while data := source.recv(65536):
+                destination.sendall(data)
+        except OSError:
+            pass
+        finally:
+            destination.close()
+
+    def serve():
+        while True:
+            try:
+                client, _ = door.accept()
+            except OSError:
+                return
+            time.sleep(max(0, silent_until - time.monotonic()))
+            behind = socket.create_connection(("localhost", router.port))
+            threading.Thread(target=copy, args=(client, behind), daemon=True).start()
+            threading.Thread(target=copy, args=(behind, client), daemon=True).start()
+
+    threading.Thread(target=serve, daemon=True).start()
+    port = door.getsockname()[1]
+    with pytest.raises(RouterError, match="after 5 seconds"):
+        read("localhost", ["/system/a"], port=port)
+    send("localhost", CONFIG, port=port)
+    assert len(router.requests) == 1
+    door.close()

@@ -19,9 +19,13 @@ from pygnmi.spec.v080.gnmi_pb2_grpc import gNMIStub
 
 PORT = 57400
 CA_FILE = Path(__file__).resolve().parent.parent / "lab" / "clab-sdn" / ".tls" / "ca" / "ca.pem"
-CONNECT_SECONDS = 5
-ANSWER_SECONDS = 30
-# A router undoes an unconfirmed change by itself after this time.
+# In the lab, a router was once silent for about 25 seconds and then worked again.
+CONNECT_SECONDS = 30
+ANSWER_SECONDS = 20
+# Reading the state must stay quick, even when a router is down.
+READ_CONNECT_SECONDS = 5
+# A router undoes an unconfirmed change by itself after this time. It is longer than
+# two slow requests (2 x 50 seconds): the most that a router waits when there are two PEs.
 ROLLBACK_SECONDS = 120
 
 
@@ -75,10 +79,16 @@ def send(
         ],
         extension=[commit_extension(*commit)] if commit else [],
     )
-    _call(address, port, "Set", request)
+    _call(address, port, "Set", request, CONNECT_SECONDS)
 
 
-def read(address: str, paths: list[str], config_only: bool = False, port: int = PORT) -> list:
+def read(
+    address: str,
+    paths: list[str],
+    config_only: bool = False,
+    port: int = PORT,
+    connect_seconds: int = READ_CONNECT_SECONDS,
+) -> list:
     """Return the values that one router has at these paths, with one gNMI Get request.
 
     A path that does not exist on the router gives no value.
@@ -89,7 +99,7 @@ def read(address: str, paths: list[str], config_only: bool = False, port: int = 
         encoding=Encoding.JSON_IETF,
     )
     try:
-        answer = _call(address, port, "Get", request)
+        answer = _call(address, port, "Get", request, connect_seconds)
     except RouterError as err:
         if err.not_found:
             return []
@@ -101,7 +111,7 @@ def read(address: str, paths: list[str], config_only: bool = False, port: int = 
     ]
 
 
-def _call(address: str, port: int, name: str, request: SetRequest | GetRequest):
+def _call(address: str, port: int, name: str, request: SetRequest | GetRequest, connect_seconds: int):
     """Open a secure connection, send one request and return the answer."""
     password = os.environ.get("SDN_PASSWORD")
     if not password:
@@ -114,10 +124,10 @@ def _call(address: str, port: int, name: str, request: SetRequest | GetRequest):
     login = [("username", os.environ.get("SDN_USER", "admin")), ("password", password)]
     with grpc.secure_channel(f"{address}:{port}", credentials) as channel:
         try:
-            grpc.channel_ready_future(channel).result(timeout=CONNECT_SECONDS)
+            grpc.channel_ready_future(channel).result(timeout=connect_seconds)
             return getattr(gNMIStub(channel), name)(request, metadata=login, timeout=ANSWER_SECONDS)
         except grpc.FutureTimeoutError as err:
-            raise RouterError(f"{address}: no secure connection on port {port}") from err
+            raise RouterError(f"{address}: no secure connection on port {port} after {connect_seconds} seconds") from err
         except grpc.RpcError as err:
             not_found = err.code() == grpc.StatusCode.NOT_FOUND
             raise RouterError(f"{address}: {err.details()}", not_found) from err
