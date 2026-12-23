@@ -1,0 +1,83 @@
+{
+  "ietf-yang-library:modules-state": {
+    "module-set-id": "sdn-l3vpn-2026-12-23",
+    "module": [
+      {
+        "name": "ietf-ethertypes",
+        "revision": "2019-03-04",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-ethertypes",
+        "conformance-type": "import"
+      },
+      {
+        "name": "ietf-inet-types",
+        "revision": "2013-07-15",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-inet-types",
+        "conformance-type": "import"
+      },
+      {
+        "name": "ietf-interfaces",
+        "revision": "2018-02-20",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-interfaces",
+        "conformance-type": "import"
+      },
+      {
+        "name": "ietf-key-chain",
+        "revision": "2017-06-15",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-key-chain",
+        "conformance-type": "import"
+      },
+      {
+        "name": "ietf-l3vpn-ntw",
+        "revision": "2022-02-14",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-l3vpn-ntw",
+        "conformance-type": "implement",
+        "deviation": [
+          {
+            "name": "sdn-l3vpn-deviations",
+            "revision": "2026-12-23"
+          }
+        ]
+      },
+      {
+        "name": "ietf-netconf-acm",
+        "revision": "2018-02-14",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-netconf-acm",
+        "conformance-type": "import"
+      },
+      {
+        "name": "ietf-packet-fields",
+        "revision": "2019-03-04",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-packet-fields",
+        "conformance-type": "import"
+      },
+      {
+        "name": "ietf-routing-types",
+        "revision": "2017-12-04",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-routing-types",
+        "conformance-type": "import"
+      },
+      {
+        "name": "ietf-vpn-common",
+        "revision": "2022-02-11",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-vpn-common",
+        "conformance-type": "implement",
+        "feature": [
+          "ipv4",
+          "rtg-bgp"
+        ]
+      },
+      {
+        "name": "ietf-yang-types",
+        "revision": "2013-07-15",
+        "namespace": "urn:ietf:params:xml:ns:yang:ietf-yang-types",
+        "conformance-type": "import"
+      },
+      {
+        "name": "sdn-l3vpn-deviations",
+        "revision": "2026-12-23",
+        "namespace": "https://github.com/SamiSaleh1/sdn-l3vpn-ai-agent/yang/sdn-l3vpn-deviations",
+        "conformance-type": "implement"
+      }
+    ]
+  }
+}

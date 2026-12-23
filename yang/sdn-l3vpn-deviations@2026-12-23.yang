@@ -1,0 +1,1085 @@
+module sdn-l3vpn-deviations {
+  yang-version 1.1;
+  namespace "https://github.com/SamiSaleh1/sdn-l3vpn-ai-agent/yang/sdn-l3vpn-deviations";
+  prefix sdn-dev;
+
+  import ietf-l3vpn-ntw {
+    prefix l3nm;
+  }
+  import ietf-vpn-common {
+    prefix vpn-common;
+  }
+
+  description
+    "Limits ietf-l3vpn-ntw (RFC 9182) to the subset supported by this
+     controller. Use it with only the features ipv4 and rtg-bgp of
+     ietf-vpn-common enabled. See docs/rfc9182-subset.md.";
+
+  revision 2026-12-23 {
+    description
+      "First version.";
+  }
+
+  /* Part 1: fields the controller needs, or values it limits. */
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:local-as" {
+    deviate add {
+      mandatory true;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:ne-id" {
+    deviate add {
+      mandatory true;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:router-id" {
+    deviate add {
+      mandatory true;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:interface-id" {
+    deviate add {
+      mandatory true;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:local-address" {
+    deviate add {
+      mandatory true;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:prefix-length" {
+    deviate add {
+      mandatory true;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:address-allocation-type" {
+    deviate add {
+      mandatory true;
+      must "derived-from-or-self(., 'l3nm:static-address')" {
+        error-message "Only static addressing is supported.";
+      }
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:type" {
+    deviate add {
+      mandatory true;
+      must "derived-from-or-self(., 'vpn-common:bgp-routing') or derived-from-or-self(., 'vpn-common:static-routing')" {
+        error-message "Only BGP and static routing are supported.";
+      }
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:allocation-type"
+    + "/l3nm:static-addresses"
+    + "/l3nm:address"
+    + "/l3nm:customer-address" {
+    deviate add {
+      mandatory true;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice" {
+    deviate add {
+      mandatory true;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:address-family" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:address-family"
+    + "/l3nm:vpn-targets"
+    + "/l3nm:vpn-target" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:address-family"
+    + "/l3nm:vpn-targets"
+    + "/l3nm:vpn-target"
+    + "/l3nm:route-targets" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:active-vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:allocation-type"
+    + "/l3nm:static-addresses"
+    + "/l3nm:address" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:neighbor" {
+    deviate add {
+      min-elements 1;
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-type" {
+    deviate add {
+      must "derived-from-or-self(., 'vpn-common:l3vpn')" {
+        error-message "Only the l3vpn service type is supported.";
+      }
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-service-topology" {
+    deviate add {
+      must "derived-from-or-self(., 'vpn-common:any-to-any')" {
+        error-message "Only the any-to-any topology is supported.";
+      }
+    }
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:address-family"
+    + "/l3nm:address-family" {
+    deviate add {
+      must "derived-from-or-self(., 'vpn-common:ipv4')" {
+        error-message "Only IPv4 is supported.";
+      }
+    }
+  }
+
+  /* Part 2: fields of RFC 9182 that the controller does not support. */
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-profiles" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:parent-service-id" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:status"
+    + "/l3nm:admin-status" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:role" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice"
+    + "/l3nm:directly-assigned"
+    + "/l3nm:rd" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice"
+    + "/l3nm:auto-assigned"
+    + "/l3nm:rd-auto" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice"
+    + "/l3nm:auto-assigned-suffix"
+    + "/l3nm:rd-auto-suffix" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice"
+    + "/l3nm:no-rd"
+    + "/l3nm:no-rd" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:address-family"
+    + "/l3nm:vpn-targets"
+    + "/l3nm:vpn-policies" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:address-family"
+    + "/l3nm:maximum-routes" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:underlay-transport" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:local-as" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:active-vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:router-id" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:active-vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:local-as" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:active-vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice"
+    + "/l3nm:directly-assigned"
+    + "/l3nm:rd" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:active-vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice"
+    + "/l3nm:directly-assigned-suffix"
+    + "/l3nm:rd-suffix" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:active-vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice"
+    + "/l3nm:auto-assigned"
+    + "/l3nm:rd-auto" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:active-vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice"
+    + "/l3nm:auto-assigned-suffix"
+    + "/l3nm:rd-auto-suffix" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:active-vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:rd-choice"
+    + "/l3nm:no-rd"
+    + "/l3nm:no-rd" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:active-vpn-instance-profiles"
+    + "/l3nm:vpn-instance-profile"
+    + "/l3nm:address-family" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:groups" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:status" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:vpn-network-access-type" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:vpn-instance-profile" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:status" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:connection" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:l3-termination-point" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:allocation-type"
+    + "/l3nm:provider-dhcp"
+    + "/l3nm:dhcp-service-type" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:allocation-type"
+    + "/l3nm:provider-dhcp"
+    + "/l3nm:service-type"
+    + "/l3nm:relay"
+    + "/l3nm:server-ip-address" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:allocation-type"
+    + "/l3nm:provider-dhcp"
+    + "/l3nm:service-type"
+    + "/l3nm:server"
+    + "/l3nm:address-assign"
+    + "/l3nm:number"
+    + "/l3nm:number-of-dynamic-address" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:allocation-type"
+    + "/l3nm:provider-dhcp"
+    + "/l3nm:service-type"
+    + "/l3nm:server"
+    + "/l3nm:address-assign"
+    + "/l3nm:explicit"
+    + "/l3nm:customer-addresses" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:ip-connection"
+    + "/l3nm:ipv4"
+    + "/l3nm:allocation-type"
+    + "/l3nm:dhcp-relay"
+    + "/l3nm:customer-dhcp-servers" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:routing-profiles" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:static"
+    + "/l3nm:cascaded-lan-prefixes"
+    + "/l3nm:ipv4-lan-prefixes"
+    + "/l3nm:lan-tag" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:static"
+    + "/l3nm:cascaded-lan-prefixes"
+    + "/l3nm:ipv4-lan-prefixes"
+    + "/l3nm:metric" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:static"
+    + "/l3nm:cascaded-lan-prefixes"
+    + "/l3nm:ipv4-lan-prefixes"
+    + "/l3nm:preference" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:static"
+    + "/l3nm:cascaded-lan-prefixes"
+    + "/l3nm:ipv4-lan-prefixes"
+    + "/l3nm:status" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:description" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:local-as" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:address-family" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:local-address" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:multihop" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:as-override" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:allow-own-as" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:prepend-global-as" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:send-default-route" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:site-of-origin" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:ipv6-site-of-origin" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:redistribute-connected" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:bgp-max-prefix" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:bgp-timers" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:authentication" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:bgp"
+    + "/l3nm:status" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:ospf" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:isis" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:rip" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:routing-protocols"
+    + "/l3nm:routing-protocol"
+    + "/l3nm:vrrp" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:oam" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:security" {
+    deviate not-supported;
+  }
+
+  deviation "/l3nm:l3vpn-ntw"
+    + "/l3nm:vpn-services"
+    + "/l3nm:vpn-service"
+    + "/l3nm:vpn-nodes"
+    + "/l3nm:vpn-node"
+    + "/l3nm:vpn-network-accesses"
+    + "/l3nm:vpn-network-access"
+    + "/l3nm:service" {
+    deviate not-supported;
+  }
+}

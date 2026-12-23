@@ -1,0 +1,45 @@
+{
+  "ietf-l3vpn-ntw:l3vpn-ntw": {
+    "vpn-services": {
+      "vpn-service": [
+        {
+          "vpn-id": "cust-a",
+          "vpn-name": "cust-a",
+          "customer-name": "Customer A",
+          "vpn-type": "ietf-vpn-common:l3vpn",
+          "vpn-service-topology": "ietf-vpn-common:any-to-any",
+          "vpn-instance-profiles": {
+            "vpn-instance-profile": [
+              {
+                "profile-id": "main",
+                "local-as": 65000,
+                "rd-suffix": 100,
+                "address-family": [
+                  {
+                    "address-family": "ietf-vpn-common:ipv4",
+                    "vpn-targets": {
+                      "vpn-target": [
+                        {
+                          "id": 1,
+                          "route-targets": [
+                            {
+                              "route-target": "0:65000:100"
+                            }
+                          ],
+                          "route-target-type": "both"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "vpn-nodes": {
+            "vpn-node": []
+          }
+        }
+      ]
+    }
+  }
+}

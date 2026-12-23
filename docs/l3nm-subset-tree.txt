@@ -1,0 +1,84 @@
+module: ietf-l3vpn-ntw
+  +--rw l3vpn-ntw
+     +--rw vpn-services
+        +--rw vpn-service* [vpn-id]
+           +--rw vpn-id                   vpn-common:vpn-id
+           +--rw vpn-name?                string
+           +--rw vpn-description?         string
+           +--rw customer-name?           string
+           +--rw vpn-type?                identityref
+           +--rw vpn-service-topology?    identityref
+           +--rw status
+           |  +--ro oper-status
+           |     +--ro status?        identityref
+           |     +--ro last-change?   yang:date-and-time
+           +--rw vpn-instance-profiles
+           |  +--rw vpn-instance-profile* [profile-id]
+           |     +--rw profile-id         string
+           |     +--rw local-as           inet:as-number {vpn-common:rtg-bgp}?
+           |     +--rw (rd-choice)
+           |     |  +--:(directly-assigned)
+           |     |  +--:(directly-assigned-suffix)
+           |     |  |  +--rw rd-suffix?   uint16
+           |     |  +--:(auto-assigned)
+           |     |  +--:(auto-assigned-suffix)
+           |     |  +--:(no-rd)
+           |     +--rw address-family* [address-family]
+           |        +--rw address-family    identityref
+           |        +--rw vpn-targets
+           |           +--rw vpn-target* [id]
+           |              +--rw id                   uint8
+           |              +--rw route-targets* [route-target]
+           |              |  +--rw route-target    rt-types:route-target
+           |              +--rw route-target-type    rt-types:route-target-type
+           +--rw vpn-nodes
+              +--rw vpn-node* [vpn-node-id]
+                 +--rw vpn-node-id                     vpn-common:vpn-id
+                 +--rw description?                    string
+                 +--rw ne-id                           string
+                 +--rw router-id                       rt-types:router-id
+                 +--rw active-vpn-instance-profiles
+                 |  +--rw vpn-instance-profile* [profile-id]
+                 |     +--rw profile-id    -> /l3vpn-ntw/vpn-services/vpn-service/vpn-instance-profiles/vpn-instance-profile/profile-id
+                 |     +--rw (rd-choice)?
+                 |        +--:(directly-assigned)
+                 |        +--:(directly-assigned-suffix)
+                 |        +--:(auto-assigned)
+                 |        +--:(auto-assigned-suffix)
+                 |        +--:(no-rd)
+                 +--rw vpn-network-accesses
+                    +--rw vpn-network-access* [id]
+                       +--rw id                   vpn-common:vpn-id
+                       +--rw interface-id         string
+                       +--rw description?         string
+                       +--rw ip-connection
+                       |  +--rw ipv4 {vpn-common:ipv4}?
+                       |     +--rw local-address              inet:ipv4-address
+                       |     +--rw prefix-length              uint8
+                       |     +--rw address-allocation-type    identityref
+                       |     +--rw (allocation-type)?
+                       |        +--:(provider-dhcp)
+                       |        |  +--rw (service-type)?
+                       |        |     +--:(relay)
+                       |        |     +--:(server)
+                       |        |        +--rw (address-assign)?
+                       |        |           +--:(number)
+                       |        |           +--:(explicit)
+                       |        +--:(dhcp-relay)
+                       |        +--:(static-addresses)
+                       |           +--rw primary-address?     -> ../address/address-id
+                       |           +--rw address* [address-id]
+                       |              +--rw address-id          string
+                       |              +--rw customer-address    inet:ipv4-address
+                       +--rw routing-protocols
+                          +--rw routing-protocol* [id]
+                             +--rw id        string
+                             +--rw type      identityref
+                             +--rw static
+                             |  +--rw cascaded-lan-prefixes
+                             |     +--rw ipv4-lan-prefixes* [lan next-hop] {vpn-common:ipv4}?
+                             |        +--rw lan         inet:ipv4-prefix
+                             |        +--rw next-hop    union
+                             +--rw bgp
+                                +--rw peer-as     inet:as-number
+                                +--rw neighbor*   inet:ip-address
