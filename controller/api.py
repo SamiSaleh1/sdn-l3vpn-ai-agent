@@ -5,13 +5,17 @@ Start it with: uvicorn --factory controller.api:create_app
 import json
 import os
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from controller.checks import Conflict, check_conflicts, check_service
+from controller.deploy import Change, DeployError, deploy
+from controller.gnmi import send as gnmi_send
 from controller.model import SERVICE, InvalidRequest, load_model, read_service
+from controller.srlinux import paths_to_delete, translate
 from controller.store import Store
 
 SERVICES_URL = "/restconf/data/ietf-l3vpn-ntw:l3vpn-ntw/vpn-services"
@@ -39,7 +43,15 @@ def with_status(row: dict) -> dict:
     return {**row["body"], "status": {"oper-status": {"status": f"ietf-vpn-common:{row['status']}"}}}
 
 
-def create_app(db_path: str | None = None) -> FastAPI:
+def deploy_error(err: DeployError) -> RestconfError:
+    if err.uncertain:
+        routers = ", ".join(err.uncertain)
+        return RestconfError(500, "rollback-failed", f"{err}. Check the configuration of: {routers}")
+    return RestconfError(500, "operation-failed", f"{err}. The change is undone on every router, in 2 minutes at most")
+
+
+def create_app(db_path: str | None = None, send: Callable = gnmi_send) -> FastAPI:
+    """Create the application. The tests replace "send" with simulated routers."""
     app = FastAPI(title="SDN controller: L3VPN services", default_response_class=YangJSON)
     model = load_model()
     inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
@@ -81,15 +93,34 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 check_conflicts(service, [row["body"] for row in store.all()])
             except Conflict as err:
                 raise RestconfError(409, "in-use", str(err)) from err
-            # No router is configured yet, so the service is down.
-            if store.add(service, "op-down") is None:
+            # Saved first, so that a service on the routers is always known here.
+            vni = store.add(service, "op-unknown")
+            if vni is None:
                 raise RestconfError(409, "resource-denied", "No VNI is free")
+            changes = {
+                pe: Change(inventory[pe]["address"], replace=config, undo_delete=paths_to_delete(config))
+                for pe, config in translate(service, vni).items()
+            }
+            try:
+                deploy(changes, send)
+            except DeployError as err:
+                if not err.uncertain:
+                    store.delete(name)
+                raise deploy_error(err) from err
         return Response(status_code=201, headers={"Location": f"{SERVICES_URL}/vpn-service={name}"})
 
     @app.delete(SERVICES_URL + "/vpn-service={vpn_id}", status_code=204)
     def delete_service(vpn_id: str) -> Response:
         with writing:
-            find(vpn_id)
+            row = find(vpn_id)
+            changes = {
+                pe: Change(inventory[pe]["address"], delete=paths_to_delete(config), undo_replace=config)
+                for pe, config in translate(row["body"], row["vni"]).items()
+            }
+            try:
+                deploy(changes, send)
+            except DeployError as err:
+                raise deploy_error(err) from err
             store.delete(vpn_id)
         return Response(status_code=204)
 

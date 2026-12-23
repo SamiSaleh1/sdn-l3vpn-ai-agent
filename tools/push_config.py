@@ -41,7 +41,7 @@ def main(arguments: list[str]) -> int:
             print(f"delete   {path}")
         for path in replace:
             print(f"replace  {path}")
-        send(inventory[pe]["address"], replace, delete)
+        send(inventory[pe]["address"], replace, delete)  # one router: no confirmation needed
     except (InvalidRequest, RouterError, ValueError, OSError) as err:
         print(f"ERROR: {err}")
         return 1

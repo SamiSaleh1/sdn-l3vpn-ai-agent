@@ -6,46 +6,85 @@ SDN_USER      user name (default: admin)
 SDN_CA_FILE   certificate that signed the routers' certificates
               (default: the file created by Containerlab)
 """
-import logging
+import json
 import os
+from collections.abc import Iterable
 from pathlib import Path
 
 import grpc
-from pygnmi.client import gNMIclient, gNMIException
+from pygnmi.create_gnmi_path import gnmi_path_generator
+from pygnmi.spec.v080.gnmi_ext_pb2 import Extension
+from pygnmi.spec.v080.gnmi_pb2 import SetRequest, TypedValue, Update
+from pygnmi.spec.v080.gnmi_pb2_grpc import gNMIStub
 
 PORT = 57400
 CA_FILE = Path(__file__).resolve().parent.parent / "lab" / "clab-sdn" / ".tls" / "ca" / "ca.pem"
-
-# pygnmi prints its errors itself; here they are raised as RouterError instead.
-logging.getLogger("pygnmi").setLevel(logging.CRITICAL + 1)
+CONNECT_SECONDS = 5
+ANSWER_SECONDS = 30
+# A router undoes an unconfirmed change by itself after this time.
+ROLLBACK_SECONDS = 120
 
 
 class RouterError(Exception):
     """The router cannot be reached, or it refused the request."""
 
 
-def send(address: str, replace: dict[str, dict], delete: list[str], port: int = PORT) -> None:
+def _field(number: int, content: bytes) -> bytes:
+    """Encode one Protocol Buffers field (content shorter than 128 bytes)."""
+    return bytes([number << 3 | 2, len(content)]) + content
+
+
+def commit_extension(action: str, commit_id: str) -> Extension:
+    """Build the gNMI "Commit Confirmed" extension.
+
+    apply:   apply the change, and undo it after ROLLBACK_SECONDS without "confirm"
+    confirm: keep the change
+    cancel:  undo the change now
+
+    pygnmi does not know this extension, so it is encoded here from its definition:
+    https://github.com/openconfig/gnmi/blob/master/proto/gnmi_ext/gnmi_ext.proto
+    """
+    number = {"apply": 2, "confirm": 3, "cancel": 4}[action]
+    duration = _field(1, bytes([1 << 3, ROLLBACK_SECONDS])) if action == "apply" else b""
+    commit = _field(1, commit_id.encode()) + _field(number, duration)
+    return Extension.FromString(_field(4, commit))
+
+
+def send(
+    address: str,
+    replace: dict[str, dict] | None = None,
+    delete: Iterable[str] = (),
+    commit: tuple[str, str] | None = None,
+    port: int = PORT,
+) -> None:
     """Change the configuration of one router with one gNMI Set request.
 
     The router applies the whole request or nothing at all.
+    commit: (action, identifier), see commit_extension(). Without it, the change
+    is permanent at once.
     """
     password = os.environ.get("SDN_PASSWORD")
     if not password:
         raise RouterError("The variable SDN_PASSWORD is not set")
-    ca_file = os.environ.get("SDN_CA_FILE", str(CA_FILE))
-    if not Path(ca_file).is_file():
-        raise RouterError(f"The certificate file {ca_file} does not exist")
+    ca_file = Path(os.environ.get("SDN_CA_FILE", CA_FILE))
     try:
-        with gNMIclient(
-            target=(address, port),
-            username=os.environ.get("SDN_USER", "admin"),
-            password=password,
-            path_cert=ca_file,
-        ) as client:
-            client.set(replace=list(replace.items()), delete=delete, encoding="json_ietf")
-    except grpc.FutureTimeoutError as err:
-        raise RouterError(f"{address}: no secure connection on port {port}") from err
-    except grpc.RpcError as err:
-        raise RouterError(f"{address}: {err.details()}") from err
-    except (gNMIException, OSError) as err:
-        raise RouterError(str(err)) from err
+        credentials = grpc.ssl_channel_credentials(ca_file.read_bytes())
+    except OSError as err:
+        raise RouterError(f"The certificate file {ca_file} cannot be read") from err
+    request = SetRequest(
+        delete=[gnmi_path_generator(path) for path in delete],
+        replace=[
+            Update(path=gnmi_path_generator(path), val=TypedValue(json_ietf_val=json.dumps(value).encode()))
+            for path, value in (replace or {}).items()
+        ],
+        extension=[commit_extension(*commit)] if commit else [],
+    )
+    login = [("username", os.environ.get("SDN_USER", "admin")), ("password", password)]
+    with grpc.secure_channel(f"{address}:{port}", credentials) as channel:
+        try:
+            grpc.channel_ready_future(channel).result(timeout=CONNECT_SECONDS)
+            gNMIStub(channel).Set(request, metadata=login, timeout=ANSWER_SECONDS)
+        except grpc.FutureTimeoutError as err:
+            raise RouterError(f"{address}: no secure connection on port {port}") from err
+        except grpc.RpcError as err:
+            raise RouterError(f"{address}: {err.details()}") from err

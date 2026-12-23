@@ -18,7 +18,7 @@ def database(tmp_path):
 
 @pytest.fixture
 def client(database):
-    return TestClient(create_app(database))
+    return TestClient(create_app(database, lambda *args, **kwargs: None))
 
 
 @pytest.fixture
@@ -48,7 +48,7 @@ def test_create_read_delete(client, body):
     assert read.status_code == 200
     assert read.headers["content-type"] == "application/yang-data+json"
     service = read.json()[SERVICE][0]
-    assert service.pop("status") == {"oper-status": {"status": "ietf-vpn-common:op-down"}}
+    assert service.pop("status") == {"oper-status": {"status": "ietf-vpn-common:op-unknown"}}
     assert service == body[SERVICE][0]
 
     assert client.delete(url).status_code == 204
@@ -59,7 +59,7 @@ def test_create_read_delete(client, body):
 
 def test_services_survive_a_restart(client, database, body):
     client.post(SERVICES_URL, json=body)
-    restarted = TestClient(create_app(database))
+    restarted = TestClient(create_app(database, lambda *args, **kwargs: None))
     assert restarted.get(f"{SERVICES_URL}/vpn-service=cust-a").status_code == 200
 
 

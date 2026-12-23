@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from pygnmi.create_gnmi_path import gnmi_path_degenerator
 from pygnmi.spec.v080 import gnmi_pb2, gnmi_pb2_grpc
 
-from controller.gnmi import RouterError, send
+from controller.gnmi import RouterError, commit_extension, send
 from controller.srlinux import paths_to_delete
 
 CONFIG = {"/interface[name=ethernet-1/1]": {"admin-state": "enable"}}
@@ -50,12 +50,6 @@ class SimulatedRouter(gnmi_pb2_grpc.gNMIServicer):
         if dict(context.invocation_metadata()).get("password") != "test-password":
             context.abort(grpc.StatusCode.UNAUTHENTICATED, "wrong password")
 
-    def Capabilities(self, request, context):
-        self._check_password(context)
-        return gnmi_pb2.CapabilityResponse(
-            supported_encodings=[gnmi_pb2.Encoding.JSON_IETF], gNMI_version="0.10.0"
-        )
-
     def Set(self, request, context):
         self._check_password(context)
         if self.refuse:
@@ -85,7 +79,7 @@ def router(tmp_path, monkeypatch):
 
 
 def test_replace(router):
-    send("localhost", CONFIG, [], router.port)
+    send("localhost", CONFIG, port=router.port)
     (request,) = router.requests
     (change,) = request.replace
     assert gnmi_path_degenerator(change.path) == "interface[name=ethernet-1/1]"
@@ -94,7 +88,7 @@ def test_replace(router):
 
 
 def test_delete_in_one_request(router):
-    send("localhost", {}, ["/interface[name=ethernet-1/1]", "/network-instance[name=cust-a]"], router.port)
+    send("localhost", {}, ["/interface[name=ethernet-1/1]", "/network-instance[name=cust-a]"], port=router.port)
     (request,) = router.requests
     assert [gnmi_path_degenerator(path) for path in request.delete] == [
         "interface[name=ethernet-1/1]",
@@ -106,30 +100,47 @@ def test_delete_in_one_request(router):
 def test_the_router_refuses(router):
     router.refuse = "unknown field"
     with pytest.raises(RouterError, match="unknown field"):
-        send("localhost", CONFIG, [], router.port)
+        send("localhost", CONFIG, port=router.port)
 
 
 def test_wrong_password(router, monkeypatch):
     monkeypatch.setenv("SDN_PASSWORD", "other")
     with pytest.raises(RouterError, match="wrong password"):
-        send("localhost", CONFIG, [], router.port)
+        send("localhost", CONFIG, port=router.port)
     assert router.requests == []
 
 
 def test_no_password(router, monkeypatch):
     monkeypatch.delenv("SDN_PASSWORD")
     with pytest.raises(RouterError, match="SDN_PASSWORD"):
-        send("localhost", CONFIG, [], router.port)
+        send("localhost", CONFIG, port=router.port)
 
 
 def test_certificate_from_another_authority(router, tmp_path):
     other, _ = make_certificate("other-ca")
     (tmp_path / "ca.pem").write_bytes(pem(other))
     with pytest.raises(RouterError, match="no secure connection"):
-        send("localhost", CONFIG, [], router.port)
+        send("localhost", CONFIG, port=router.port)
     assert router.requests == []
 
 
 def test_the_shared_policy_is_not_deleted():
     config = {"/network-instance[name=a]": {}, "/routing-policy/policy[name=vpn-to-customer]": {}}
     assert paths_to_delete(config) == ["/network-instance[name=a]"]
+
+
+def test_commit_extension_is_encoded_as_in_the_official_definition():
+    # These bytes were produced with the official gnmi_ext.proto and Google's compiler.
+    expected = {
+        "apply": "220b0a0361626312040a020878",
+        "confirm": "22070a036162631a00",
+        "cancel": "22070a036162632200",
+    }
+    for action, encoded in expected.items():
+        assert commit_extension(action, "abc").SerializeToString().hex() == encoded
+
+
+def test_commit_extension_reaches_the_router(router):
+    send("localhost", commit=("confirm", "abc"), port=router.port)
+    (request,) = router.requests
+    assert request.extension[0] == commit_extension("confirm", "abc")
