@@ -7,22 +7,9 @@ import json
 import sys
 from pathlib import Path
 
-from yangson import DataModel
-from yangson.enumerations import ContentType, ValidationScope
-from yangson.exceptions import YangsonException
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-YANG_DIR = Path(__file__).resolve().parent.parent / "yang"
-
-
-def load_model() -> DataModel:
-    return DataModel.from_file(str(YANG_DIR / "yang-library.json"), [str(YANG_DIR)])
-
-
-def check(model: DataModel, request: dict) -> None:
-    """Raise a YangsonException if the request is not valid."""
-    instance = model.from_raw(request)
-    # ContentType.config refuses read-only fields such as oper-status.
-    instance.validate(ValidationScope.all, ContentType.config)
+from controller.model import InvalidRequest, load_model, read_service  # noqa: E402
 
 
 def main(files: list[str]) -> int:
@@ -33,11 +20,11 @@ def main(files: list[str]) -> int:
     failed = False
     for name in files:
         try:
-            check(model, json.loads(Path(name).read_text(encoding="utf-8")))
+            read_service(model, json.loads(Path(name).read_text(encoding="utf-8")))
             print(f"VALID    {name}")
-        except (YangsonException, ValueError, OSError) as err:
+        except (InvalidRequest, ValueError, OSError) as err:
             failed = True
-            print(f"INVALID  {name}\n         {type(err).__name__}: {err}")
+            print(f"INVALID  {name}\n         {err}")
     return 1 if failed else 0
 
 

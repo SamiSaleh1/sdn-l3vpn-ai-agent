@@ -101,13 +101,16 @@ EVI, and stores it with the service.
 
 ## Checks that YANG does not do
 
-These must be written in the controller:
+They are written in `controller/checks.py`:
 
-- `ne-id` is a known PE, and each PE appears once in a service;
-- `interface-id` exists and is not used by another VPN;
+- `vpn-id` can be used as a network instance name on the routers;
+- `ne-id` is a PE of `controller/inventory.json`, and each PE appears once in a service;
+- `interface-id` is a customer port of this PE and is not used by another VPN;
 - the PE and CE addresses are different and in the same network;
-- `neighbor` and the static `next-hop` are equal to a `customer-address`;
-- `rd-suffix` and the route targets are not used by another VPN.
+- `neighbor` and the static `next-hop` are equal to `customer-address`;
+- the VPN has route targets for both import and export;
+- `rd-suffix` and the route targets are not used by another VPN;
+- one address, one profile per PE and one routing protocol per customer link.
 
 ## Validator: yangson
 
@@ -129,3 +132,7 @@ Appendix A.1 of RFC 9182 uses the routing type `ietf-vpn-common:direct` and a
 `static-addresses` object. In the published modules, the type is named
 `direct-routing`, and `static-addresses` is a YANG case, which does not appear in
 JSON. The requests in `examples/` follow the modules.
+
+Figure 32 of the RFC sends the `vpn-services` container in the body of the POST.
+RFC 8040, section 4.4.1, asks for the child to create, so this API expects one
+`ietf-l3vpn-ntw:vpn-service`, as in `examples/`.

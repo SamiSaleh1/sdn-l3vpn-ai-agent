@@ -1,152 +1,148 @@
 {
-  "ietf-l3vpn-ntw:l3vpn-ntw": {
-    "vpn-services": {
-      "vpn-service": [
-        {
-          "vpn-id": "cust-a-static",
-          "vpn-name": "cust-a-static",
-          "customer-name": "Customer A",
-          "vpn-type": "ietf-vpn-common:l3vpn",
-          "vpn-service-topology": "ietf-vpn-common:any-to-any",
-          "vpn-instance-profiles": {
-            "vpn-instance-profile": [
+  "ietf-l3vpn-ntw:vpn-service": [
+    {
+      "vpn-id": "cust-a-static",
+      "vpn-name": "cust-a-static",
+      "customer-name": "Customer A",
+      "vpn-type": "ietf-vpn-common:l3vpn",
+      "vpn-service-topology": "ietf-vpn-common:any-to-any",
+      "vpn-instance-profiles": {
+        "vpn-instance-profile": [
+          {
+            "profile-id": "main",
+            "local-as": 65000,
+            "rd-suffix": 100,
+            "address-family": [
               {
-                "profile-id": "main",
-                "local-as": 65000,
-                "rd-suffix": 100,
-                "address-family": [
-                  {
-                    "address-family": "ietf-vpn-common:ipv4",
-                    "vpn-targets": {
-                      "vpn-target": [
+                "address-family": "ietf-vpn-common:ipv4",
+                "vpn-targets": {
+                  "vpn-target": [
+                    {
+                      "id": 1,
+                      "route-targets": [
                         {
-                          "id": 1,
-                          "route-targets": [
-                            {
-                              "route-target": "0:65000:100"
-                            }
-                          ],
-                          "route-target-type": "both"
+                          "route-target": "0:65000:100"
                         }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          "vpn-nodes": {
-            "vpn-node": [
-              {
-                "vpn-node-id": "pe1",
-                "ne-id": "pe1",
-                "router-id": "10.0.0.1",
-                "active-vpn-instance-profiles": {
-                  "vpn-instance-profile": [
-                    {
-                      "profile-id": "main"
-                    }
-                  ]
-                },
-                "vpn-network-accesses": {
-                  "vpn-network-access": [
-                    {
-                      "id": "ce1",
-                      "interface-id": "ethernet-1/1",
-                      "description": "ce1",
-                      "ip-connection": {
-                        "ipv4": {
-                          "local-address": "192.168.1.1",
-                          "prefix-length": 30,
-                          "address-allocation-type": "static-address",
-                          "primary-address": "1",
-                          "address": [
-                            {
-                              "address-id": "1",
-                              "customer-address": "192.168.1.2"
-                            }
-                          ]
-                        }
-                      },
-                      "routing-protocols": {
-                        "routing-protocol": [
-                          {
-                            "id": "static",
-                            "type": "ietf-vpn-common:static-routing",
-                            "static": {
-                              "cascaded-lan-prefixes": {
-                                "ipv4-lan-prefixes": [
-                                  {
-                                    "lan": "172.16.1.0/24",
-                                    "next-hop": "192.168.1.2"
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-              },
-              {
-                "vpn-node-id": "pe2",
-                "ne-id": "pe2",
-                "router-id": "10.0.0.3",
-                "active-vpn-instance-profiles": {
-                  "vpn-instance-profile": [
-                    {
-                      "profile-id": "main"
-                    }
-                  ]
-                },
-                "vpn-network-accesses": {
-                  "vpn-network-access": [
-                    {
-                      "id": "ce2",
-                      "interface-id": "ethernet-1/1",
-                      "description": "ce2",
-                      "ip-connection": {
-                        "ipv4": {
-                          "local-address": "192.168.2.1",
-                          "prefix-length": 30,
-                          "address-allocation-type": "static-address",
-                          "primary-address": "1",
-                          "address": [
-                            {
-                              "address-id": "1",
-                              "customer-address": "192.168.2.2"
-                            }
-                          ]
-                        }
-                      },
-                      "routing-protocols": {
-                        "routing-protocol": [
-                          {
-                            "id": "static",
-                            "type": "ietf-vpn-common:static-routing",
-                            "static": {
-                              "cascaded-lan-prefixes": {
-                                "ipv4-lan-prefixes": [
-                                  {
-                                    "lan": "172.16.2.0/24",
-                                    "next-hop": "192.168.2.2"
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        ]
-                      }
+                      ],
+                      "route-target-type": "both"
                     }
                   ]
                 }
               }
             ]
           }
-        }
-      ]
+        ]
+      },
+      "vpn-nodes": {
+        "vpn-node": [
+          {
+            "vpn-node-id": "pe1",
+            "ne-id": "pe1",
+            "router-id": "10.0.0.1",
+            "active-vpn-instance-profiles": {
+              "vpn-instance-profile": [
+                {
+                  "profile-id": "main"
+                }
+              ]
+            },
+            "vpn-network-accesses": {
+              "vpn-network-access": [
+                {
+                  "id": "ce1",
+                  "interface-id": "ethernet-1/1",
+                  "description": "ce1",
+                  "ip-connection": {
+                    "ipv4": {
+                      "local-address": "192.168.1.1",
+                      "prefix-length": 30,
+                      "address-allocation-type": "static-address",
+                      "primary-address": "1",
+                      "address": [
+                        {
+                          "address-id": "1",
+                          "customer-address": "192.168.1.2"
+                        }
+                      ]
+                    }
+                  },
+                  "routing-protocols": {
+                    "routing-protocol": [
+                      {
+                        "id": "static",
+                        "type": "ietf-vpn-common:static-routing",
+                        "static": {
+                          "cascaded-lan-prefixes": {
+                            "ipv4-lan-prefixes": [
+                              {
+                                "lan": "172.16.1.0/24",
+                                "next-hop": "192.168.1.2"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "vpn-node-id": "pe2",
+            "ne-id": "pe2",
+            "router-id": "10.0.0.3",
+            "active-vpn-instance-profiles": {
+              "vpn-instance-profile": [
+                {
+                  "profile-id": "main"
+                }
+              ]
+            },
+            "vpn-network-accesses": {
+              "vpn-network-access": [
+                {
+                  "id": "ce2",
+                  "interface-id": "ethernet-1/1",
+                  "description": "ce2",
+                  "ip-connection": {
+                    "ipv4": {
+                      "local-address": "192.168.2.1",
+                      "prefix-length": 30,
+                      "address-allocation-type": "static-address",
+                      "primary-address": "1",
+                      "address": [
+                        {
+                          "address-id": "1",
+                          "customer-address": "192.168.2.2"
+                        }
+                      ]
+                    }
+                  },
+                  "routing-protocols": {
+                    "routing-protocol": [
+                      {
+                        "id": "static",
+                        "type": "ietf-vpn-common:static-routing",
+                        "static": {
+                          "cascaded-lan-prefixes": {
+                            "ipv4-lan-prefixes": [
+                              {
+                                "lan": "172.16.2.0/24",
+                                "next-hop": "192.168.2.2"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
     }
-  }
+  ]
 }

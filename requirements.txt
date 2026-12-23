@@ -1,2 +1,6 @@
+fastapi==0.168.4
+httpx2==2.18.1
 pyang==2.7.1
+pytest==9.2.0
+uvicorn==0.58.0
 yangson==1.7.9
