@@ -1,0 +1,13 @@
+# The Kubernetes cluster: one machine (node), which is a Docker container.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sdn
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings:
+      # Port 8000 of this computer leads to port 30080 of the cluster (see controller.yaml).
+      # Only this computer can use it, because the API has no login.
+      - listenAddress: 127.0.0.1
+        hostPort: 8000
+        containerPort: 30080

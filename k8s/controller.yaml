@@ -1,0 +1,105 @@
+# The controller on Kubernetes. See docs/kubernetes.md.
+# The password and the certificate are in the Secret "sdn-controller", which is created
+# with a command and is never written in a file of this repository.
+
+# Storage for the list of VPN services. It stays when the controller is replaced.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sdn-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sdn-controller
+spec:
+  # One controller only: it makes one change at a time, and its list is one SQLite file.
+  # Recreate: stop the old one before starting the new one.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sdn-controller
+  template:
+    metadata:
+      labels:
+        app: sdn-controller
+    spec:
+      # Time to finish a change on the routers before Kubernetes stops the controller.
+      terminationGracePeriodSeconds: 180
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 10001
+      containers:
+        - name: controller
+          image: sdn-controller:1.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SDN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sdn-controller
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: certificate
+              mountPath: /certs
+              readOnly: true
+          # Requests go to the controller only while it answers.
+          readinessProbe:
+            httpGet:
+              path: /openapi.json
+              port: 8000
+            periodSeconds: 5
+          # After 3 checks without an answer, Kubernetes restarts the controller.
+          livenessProbe:
+            httpGet:
+              path: /openapi.json
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sdn-data
+        - name: certificate
+          secret:
+            secretName: sdn-controller
+            items:
+              - key: ca.pem
+                path: ca.pem
+---
+# The fixed address of the controller.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sdn-controller
+spec:
+  type: NodePort
+  selector:
+    app: sdn-controller
+  ports:
+    - port: 8000
+      targetPort: 8000
+      nodePort: 30080
