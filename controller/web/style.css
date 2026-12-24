@@ -1,0 +1,90 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1c2430, #e4e8ee);
+  --quiet: light-dark(#566173, #9ca7b6);
+  --line: light-dark(#d5dae2, #38414e);
+  --back: light-dark(#ffffff, #161b22);
+  --up: light-dark(#17703a, #5fd08b);
+  --down: light-dark(#b3261e, #ff8f86);
+  --unknown: light-dark(#8a5a00, #f0b849);
+}
+
+body {
+  margin: 0;
+  background: var(--back);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+button {
+  padding: 6px 14px;
+  font: inherit;
+}
+
+#message {
+  color: var(--quiet);
+}
+
+#message.error {
+  color: var(--down);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 10px 16px 10px 0;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+thead th {
+  color: var(--quiet);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* One line above each VPN, not above each of its customer links. */
+thead,
+tbody tr.first {
+  border-top: 1px solid var(--line);
+}
+
+thead {
+  border-top: 0;
+}
+
+.up { color: var(--up); }
+.down { color: var(--down); }
+.unknown { color: var(--unknown); }
+
+/* The list on the screen is old: the last reading failed. */
+table.old {
+  opacity: 0.55;
+}

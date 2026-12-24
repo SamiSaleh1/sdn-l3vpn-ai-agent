@@ -1,11 +1,12 @@
 """Tests of the HTTP API. No router is needed."""
 import json
+import re
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from controller.api import SERVICES_URL, create_app
+from controller.api import SERVICES_URL, WEB, create_app
 from controller.gnmi import RouterError
 from controller.model import SERVICE
 
@@ -209,3 +210,17 @@ def test_status_comes_from_the_routers(database, body, pe1, pe2, expected):
     client.post(SERVICES_URL, json=body)
     service = client.get(f"{SERVICES_URL}/vpn-service=cust-a").json()[SERVICE][0]
     assert service["status"]["oper-status"]["status"] == f"ietf-vpn-common:{expected}"
+
+
+def test_web_page(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert page.headers["content-type"].startswith("text/html")
+    files = re.findall(r'(?:href|src)="([^"]+)"', page.text)
+    assert "web/page.js" in files
+    for name in files:
+        assert client.get(f"/{name}").status_code == 200, name
+
+
+def test_web_page_reads_the_right_address():
+    assert f'"{SERVICES_URL.lstrip("/")}"' in (WEB / "page.js").read_text(encoding="utf-8")

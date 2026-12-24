@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The browser loads only files of this controller, and runs no code written inside a page. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>L3VPN services</title>
+  <link rel="icon" href="web/icon.svg">
+  <link rel="stylesheet" href="web/style.css">
+  <script src="web/page.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>L3VPN services</h1>
+      <button id="refresh" type="button">Refresh</button>
+    </header>
+    <p id="message" role="status">Reading the services…</p>
+    <div class="scroll">
+      <table id="table" hidden>
+        <thead>
+          <tr>
+            <th scope="col">VPN</th>
+            <th scope="col">Customer</th>
+            <th scope="col">State</th>
+            <th scope="col">Router and interface</th>
+            <th scope="col">Customer address</th>
+            <th scope="col">Routing</th>
+          </tr>
+        </thead>
+        <tbody id="services"></tbody>
+      </table>
+    </div>
+    <noscript>This page needs JavaScript.</noscript>
+  </main>
+</body>
+</html>

@@ -9,7 +9,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from controller.checks import Conflict, check_conflicts, check_service
 from controller.deploy import Change, DeployError, deploy
@@ -22,6 +23,7 @@ from controller.store import Store
 
 SERVICES_URL = "/restconf/data/ietf-l3vpn-ntw:l3vpn-ntw/vpn-services"
 INVENTORY = Path(__file__).parent / "inventory.json"
+WEB = Path(__file__).parent / "web"
 
 
 class YangJSON(JSONResponse):
@@ -135,4 +137,9 @@ def create_app(
             store.delete(vpn_id)
         return Response(status_code=204)
 
+    @app.get("/", include_in_schema=False)
+    def web_page() -> FileResponse:
+        return FileResponse(WEB / "index.html")
+
+    app.mount("/web", StaticFiles(directory=WEB))
     return app

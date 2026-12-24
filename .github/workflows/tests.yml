@@ -56,6 +56,12 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors
           http://127.0.0.1:8000/restconf/data/ietf-l3vpn-ntw:l3vpn-ntw/vpn-services
 
+      - name: Ask for the files of the web page
+        run: >
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8000/
+          --output /dev/null http://127.0.0.1:8000/web/page.js
+          --output /dev/null http://127.0.0.1:8000/web/style.css
+
       - name: Show the messages of the controller
         if: always()
         run: docker logs sdn-controller
