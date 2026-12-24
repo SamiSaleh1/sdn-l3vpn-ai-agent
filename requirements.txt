@@ -1,5 +1,6 @@
-# Everything: the controller, its tools and its tests.
+# Everything: the controller, the agent, the tools and the tests.
 -r requirements-controller.txt
+-r requirements-agent.txt
 httpx2==2.18.1
 ncclient==0.7.2
 paramiko==5.1.0

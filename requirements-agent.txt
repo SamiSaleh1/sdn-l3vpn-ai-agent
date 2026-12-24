@@ -1,0 +1,2 @@
+# Libraries of the AI agent. The controller and its Docker image do not need them.
+mcp==2.4.1
