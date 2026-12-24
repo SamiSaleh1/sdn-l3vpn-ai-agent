@@ -5,20 +5,18 @@ Usage: python tools/call_tool.py                                   (list the too
 """
 import asyncio
 import json
-import os
 import sys
 from pathlib import Path
 
-from mcp import Client, StdioServerParameters
+from mcp import Client
 
-ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from agent.connection import server_parameters  # noqa: E402
 
 
 async def main(arguments: list[str]) -> int:
-    # The server is a separate program. It receives only the SDN_ variables of this one.
-    settings = {name: value for name, value in os.environ.items() if name.startswith("SDN_")}
-    server = StdioServerParameters(command=sys.executable, args=["-m", "agent.server"], env=settings, cwd=ROOT)
-    async with Client(server) as client:
+    async with Client(server_parameters()) as client:
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
         if not arguments:
             for name, tool in tools.items():

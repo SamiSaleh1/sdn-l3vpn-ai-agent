@@ -7,3 +7,4 @@ clab-*/
 *.bak
 *.db
 known_hosts
+agent-logs/

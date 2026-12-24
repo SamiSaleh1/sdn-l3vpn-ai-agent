@@ -1,2 +1,4 @@
 # Libraries of the AI agent. The controller and its Docker image do not need them.
+anthropic==2.25.0
 mcp==2.4.1
+openai==3.76.1

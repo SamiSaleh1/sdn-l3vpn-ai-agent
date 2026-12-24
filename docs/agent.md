@@ -1,0 +1,65 @@
+# The AI agent
+
+`agent/diagnose.py` answers a question about the network, for example "Why can't site A reach
+site B?". A language model chooses which [tools](agent-tools.md) to use and explains the cause.
+It cannot change anything.
+
+    python -m agent.diagnose "Why can't site A reach site B in VPN cust-a?"
+    python -m agent.diagnose "..." --model gpt-6-luna
+
+## How it works
+
+1. The program sends the question, the instructions and the list of tools to the model.
+2. The model asks for one or more tools. The program runs them and sends the answers back.
+3. This repeats until the model gives its conclusion: cause, place, evidence, proposed correction
+   and certainty.
+
+| File in `agent/` | Content |
+|---|---|
+| `diagnose.py` | The instructions, the loop, the limits and the log |
+| `models.py` | The connection to the two companies, and the prices |
+| `connection.py` | How the program with the tools is started |
+| `server.py` | The tools |
+
+## Models
+
+Prices in US dollars per million tokens, read on 2026-12-24:
+
+| Model | Company | Input | Output |
+|---|---|---|---|
+| `claude-haiku-5-5` (default) | Anthropic | 0.10 | 0.50 |
+| `gpt-6-luna` | OpenAI | 0.10 | 0.50 |
+| `claude-sonnet-5-6` | Anthropic | 2.00 | 10.00 |
+| `gpt-6.2-sol` | OpenAI | 2.00 | 10.00 |
+
+Each pair has the same prices, so that the results of the two companies can be compared. Both
+receive the same instructions, the same tools and the same effort setting (`medium`). If a model
+refuses or fails, the program says so and does not use another model.
+
+## Keys
+
+The program reads the keys from the variables `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`. Only the
+key of the chosen company is needed. To enter a key without showing it on the screen:
+
+    read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
+
+The program that runs the tools does not receive the keys, and they are not written in the log.
+
+## Limits for one question
+
+- 20 requests to the model.
+- US$0.30, or the value of `--max-cost`. The program checks it before each request, so the last
+  request can go a little above it.
+- 100,000 tokens in one request. Claude Haiku has a higher price above this size.
+
+## Log
+
+Each question creates a file in `agent-logs/`, which Git ignores. Each line is a JSON object: the
+question, each answer of the model with its tokens and total cost, each tool with its arguments and
+answer, and the end with the time in seconds. The costs are calculated from the prices above; the
+invoice of the company is the reference.
+
+## Data sent to the companies
+
+The answers of the tools (addresses, AS numbers, routes, VPN names) are sent to Anthropic or
+OpenAI. This is acceptable for this lab. An operator would have to decide it for a real network.
