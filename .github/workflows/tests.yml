@@ -37,3 +37,25 @@ jobs:
 
       - name: Compare the translation with the configuration written by hand
         run: python tools/show_config.py examples/cust-a.json --compare
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -t sdn-controller:test .
+
+      - name: Start the controller
+        run: docker run -d --name sdn-controller -p 127.0.0.1:8000:8000 sdn-controller:test
+
+      - name: Ask for the list of VPN services
+        run: >
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors
+          http://127.0.0.1:8000/restconf/data/ietf-l3vpn-ntw:l3vpn-ntw/vpn-services
+
+      - name: Show the messages of the controller
+        if: always()
+        run: docker logs sdn-controller

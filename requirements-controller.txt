@@ -1,0 +1,7 @@
+# Libraries that the controller needs to run. The Docker image installs only these.
+cryptography==51.0.1
+fastapi==0.168.4
+grpcio==1.86.1
+pygnmi==0.8.15
+uvicorn==0.58.0
+yangson==1.7.9

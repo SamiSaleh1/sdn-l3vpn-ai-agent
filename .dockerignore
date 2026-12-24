@@ -1,0 +1,7 @@
+# Only these files can enter the image. Everything else is ignored,
+# such as the journal, the lab keys and the database.
+*
+!requirements-controller.txt
+!controller/
+!yang/
+**/__pycache__/
