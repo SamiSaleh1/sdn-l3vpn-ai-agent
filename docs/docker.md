@@ -20,7 +20,9 @@ container starts:
 ## Run on the machine of the lab
 
 `clab` is the Docker network that Containerlab creates. In this network, the controller
-finds the routers by their names (`clab-sdn-pe1`, `clab-sdn-pe2`).
+finds the routers by their names (`clab-sdn-pe1`, `clab-sdn-pe2`). Containerlab 0.83 puts the
+address of an SR Linux router on a helper container named `clab-sdn-pe1-netns`, so the short
+name must be declared with `aliases` in `lab/sdn.clab.yml`.
 
     docker run -d --name sdn-controller --network clab \
       -p 127.0.0.1:8000:8000 \

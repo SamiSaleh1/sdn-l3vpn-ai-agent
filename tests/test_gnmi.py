@@ -210,3 +210,8 @@ def test_a_router_that_is_silent_for_a_moment(router):
     send("localhost", CONFIG, port=port)
     assert len(router.requests) == 1
     door.close()
+
+
+def test_unknown_name(router):
+    with pytest.raises(RouterError, match="no IP address"):
+        read("router.invalid", ["/system/name/host-name"], port=router.port)

@@ -8,6 +8,7 @@ SDN_CA_FILE   certificate that signed the routers' certificates
 """
 import json
 import os
+import socket
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -121,6 +122,10 @@ def _call(address: str, port: int, name: str, request: SetRequest | GetRequest, 
         credentials = grpc.ssl_channel_credentials(ca_file.read_bytes())
     except OSError as err:
         raise RouterError(f"The certificate file {ca_file} cannot be read") from err
+    try:
+        socket.getaddrinfo(address, port)
+    except OSError as err:
+        raise RouterError(f"{address}: no IP address found for this name") from err
     login = [("username", os.environ.get("SDN_USER", "admin")), ("password", password)]
     with grpc.secure_channel(f"{address}:{port}", credentials) as channel:
         try:
