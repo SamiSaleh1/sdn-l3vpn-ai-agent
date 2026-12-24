@@ -2,6 +2,8 @@ cryptography==51.0.1
 fastapi==0.168.4
 grpcio==1.86.1
 httpx2==2.18.1
+ncclient==0.7.2
+paramiko==5.1.0
 pyang==2.7.1
 pygnmi==0.8.15
 pytest==9.2.0
