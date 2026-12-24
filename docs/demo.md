@@ -36,13 +36,15 @@ Read the proposal, then type `yes`.
 
 ## The prepared failures
 
-`python tools/failures.py` shows the list, and `python tools/failures.py repair` repairs all of them.
+`python tools/failures.py` shows the 20 cases, and `python tools/failures.py repair` repairs all of them
+(it creates the VPN again). [evaluation.md](evaluation.md) says what the agent should do for each one.
+
+Good cases for a demonstration:
 
 | Name | Cause | Expected from the agent |
 |---|---|---|
 | `wrong-as` | PE2 has a wrong AS number for CE2 | A proposal for PE2 |
 | `wrong-route-target` | PE1 imports the routes of another route target | A proposal for PE1. The state of the VPN stays "up" |
-| `port-off` | The port of PE1 to CE1 is switched off | A proposal for PE1 |
 | `customer-bgp-off` | CE2 has switched off its BGP session | No proposal: the customer router is not managed here |
 
 ## 5. Finish

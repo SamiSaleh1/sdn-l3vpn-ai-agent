@@ -21,7 +21,7 @@ from mcp import Client, MCPError
 
 from agent.apply import NotApplied, apply_proposal, approved, wait_until_up
 from agent.connection import ROOT, server_parameters
-from agent.models import CHATS, MAX_PROMPT_TOKENS, MODELS, ModelError, ToolCall, ToolResult
+from agent.models import CHATS, MAX_PROMPT_TOKENS, MODELS, ModelError, ToolCall, ToolResult, Unavailable
 
 LOGS = ROOT / "agent-logs"
 MAX_REQUESTS = 20
@@ -64,7 +64,7 @@ class Log:
     """One file per question, with one JSON object per line."""
 
     def __init__(self, folder: Path, model: str) -> None:
-        folder.mkdir(exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         self.path = folder / f"{datetime.now():%Y%m%d-%H%M%S-%f}-{model}.jsonl"
 
     def write(self, event: str, **values: object) -> None:
@@ -89,7 +89,7 @@ async def diagnose(question: str, model: str, tools: Client, log: Log, max_cost:
     """Return the conclusion with its cost. The tests replace "client" with a simulated model."""
     prices = MODELS[model]
     start = time.monotonic()
-    summary = {"model": model, "answer": "", "problem": "", "proposal": None}
+    summary = {"model": model, "answer": "", "problem": "", "unavailable": False, "proposal": None}
     summary |= {"requests": 0, "tool_calls": 0, "cost": 0.0}
     log.write("question", model=model, question=question, instructions=INSTRUCTIONS)
     try:
@@ -130,7 +130,7 @@ async def diagnose(question: str, model: str, tools: Client, log: Log, max_cost:
             summary["tool_calls"] += len(results)
             chat.add_results(turn, results)
     except ModelError as err:
-        summary["problem"] = str(err)
+        summary |= {"problem": str(err), "unavailable": isinstance(err, Unavailable)}
     summary["seconds"] = round(time.monotonic() - start, 1)
     summary["cost"] = round(summary["cost"], 6)
     log.write("end", **summary)

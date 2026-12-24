@@ -22,6 +22,10 @@ class ModelError(Exception):
     """The model gave no usable answer."""
 
 
+class Unavailable(ModelError):
+    """The company did not answer the request: wrong key, no credit, no connection."""
+
+
 @dataclass(frozen=True)
 class Model:
     """Prices in US dollars per million tokens, read on 2026-12-24."""
@@ -103,15 +107,15 @@ class ClaudeChat:
                 cache_control={"type": "ephemeral"},  # the repeated part costs less
             )
         except anthropic.AuthenticationError as err:
-            raise ModelError("Anthropic refused the key. Check ANTHROPIC_API_KEY") from err
+            raise Unavailable("Anthropic refused the key. Check ANTHROPIC_API_KEY") from err
         except anthropic.APIStatusError as err:
-            raise ModelError(f"Anthropic answered with the error {err.status_code}: {err.message}") from err
+            raise Unavailable(f"Anthropic answered with the error {err.status_code}: {err.message}") from err
         except TypeError as err:
             if "authentication" not in str(err):
                 raise
-            raise ModelError("There is no key for Anthropic. Set ANTHROPIC_API_KEY") from err
+            raise Unavailable("There is no key for Anthropic. Set ANTHROPIC_API_KEY") from err
         except anthropic.AnthropicError as err:
-            raise ModelError(f"No answer from Anthropic: {err}") from err
+            raise Unavailable(f"No answer from Anthropic: {err}") from err
         used = answer.usage
         turn = Turn(
             Usage(
@@ -143,7 +147,7 @@ class OpenAIChat:
         try:
             self.client = client or openai.OpenAI()
         except openai.OpenAIError as err:
-            raise ModelError("There is no key for OpenAI. Set OPENAI_API_KEY") from err
+            raise Unavailable("There is no key for OpenAI. Set OPENAI_API_KEY") from err
         self.model, self.system = model, system
         # strict is off: the tool server checks the arguments of both companies' models itself.
         self.tools = [
@@ -170,11 +174,11 @@ class OpenAIChat:
                 store=False,  # OpenAI does not keep the conversation for later requests
             )
         except openai.AuthenticationError as err:
-            raise ModelError("OpenAI refused the key. Check OPENAI_API_KEY") from err
+            raise Unavailable("OpenAI refused the key. Check OPENAI_API_KEY") from err
         except openai.APIStatusError as err:
-            raise ModelError(f"OpenAI answered with the error {err.status_code}: {err.message}") from err
+            raise Unavailable(f"OpenAI answered with the error {err.status_code}: {err.message}") from err
         except openai.OpenAIError as err:
-            raise ModelError(f"No answer from OpenAI: {err}") from err
+            raise Unavailable(f"No answer from OpenAI: {err}") from err
         used, details = answer.usage, answer.usage.input_tokens_details
         # OpenAI counts the cached tokens inside input_tokens; Anthropic counts them apart.
         read, written = details.cached_tokens, details.cache_write_tokens or 0

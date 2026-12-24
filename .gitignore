@@ -8,3 +8,4 @@ clab-*/
 *.db
 known_hosts
 agent-logs/
+evaluation/
