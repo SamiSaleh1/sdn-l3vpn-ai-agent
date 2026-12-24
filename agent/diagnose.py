@@ -4,11 +4,12 @@ Usage: python -m agent.diagnose "Why can't site A reach site B in cust-a?" [--mo
 
 The model asks for tools, this program runs them and sends the answers back, until the
 model gives its conclusion. The tools read the network, and one tool proposes a change
-(see agent/server.py). Nothing is ever applied: the proposal is printed for the engineer.
+(see agent/server.py). A proposal is applied only if the engineer types "yes" (see agent/apply.py).
 Every step is written in a file of the folder agent-logs/.
 """
 import argparse
 import asyncio
+import getpass
 import json
 import sys
 import time
@@ -18,6 +19,7 @@ from pathlib import Path
 
 from mcp import Client, MCPError
 
+from agent.apply import NotApplied, apply_proposal, approved, wait_until_up
 from agent.connection import ROOT, server_parameters
 from agent.models import CHATS, MAX_PROMPT_TOKENS, MODELS, ModelError, ToolCall, ToolResult
 
@@ -124,7 +126,7 @@ async def diagnose(question: str, model: str, tools: Client, log: Log, max_cost:
                 log.write("tool", name=call.name, arguments=call.arguments, **asdict(result))
                 results.append(result)
                 if call.name == "propose_change" and not result.is_error:
-                    summary["proposal"] = json.loads(result.text) | {"arguments": call.arguments}
+                    summary["proposal"] = json.loads(result.text)
             summary["tool_calls"] += len(results)
             chat.add_results(turn, results)
     except ModelError as err:
@@ -144,27 +146,66 @@ def describe(proposal: dict) -> str:
         for change in changes:
             now, new = (json.dumps(change[name]) for name in ("now", "new"))
             lines.append(f"    {change['path']}\n      {now} -> {new}")
-    return "\n".join([*lines, f"  Dry run: {proposal['dry-run']}"])
+    return printable("\n".join([*lines, f"  Dry run: {proposal['dry-run']}"]))
 
 
-async def main() -> int:
+def printable(text: str) -> str:
+    """Remove the control characters: they could hide a part of the screen before the approval."""
+    return "".join(character for character in text if character.isprintable() or character == "\n")
+
+
+def decide(proposal: dict, log: Log) -> bool:
+    """Ask the engineer, then apply the proposal and check the VPN. Every step is in the log."""
+    yes = approved()
+    log.write("decision", approved=yes, user=getpass.getuser(), proposal=proposal)
+    if not yes:
+        print("Refused. Nothing was applied.")
+        return True
+    print("Making the dry run again, then applying...", flush=True)
+    try:
+        apply_proposal(proposal)
+    except NotApplied as err:
+        log.write("apply", problem=str(err))
+        print(f"ERROR: {err}")
+        return False
+    print("Applied. Waiting until the VPN is up (3 minutes at most)...", flush=True)
+    state = wait_until_up(proposal["vpn-id"])
+    log.write("apply", problem="", state=state)
+    if state == "op-up":
+        print("The VPN is up on its routers. Check it with a ping between the sites.")
+    else:
+        print(f"The change is applied, but the state of the VPN is {state}: the problem is not solved.")
+    return state == "op-up"
+
+
+def main() -> int:
     parser = argparse.ArgumentParser(description="Ask the agent for the cause of a network problem.")
     parser.add_argument("question")
     parser.add_argument("--model", choices=MODELS, default="claude-haiku-5-5")
     parser.add_argument("--max-cost", type=float, default=0.30, help="limit for this question, in US dollars")
     options = parser.parse_args()
     log = Log(LOGS, options.model)
-    async with Client(server_parameters()) as tools:
-        result = await diagnose(options.question, options.model, tools, log, options.max_cost)
-    print(f"\n{result['answer'] or 'ERROR: ' + result['problem']}\n")
+
+    async def ask_model() -> dict:
+        async with Client(server_parameters()) as tools:
+            return await diagnose(options.question, options.model, tools, log, options.max_cost)
+
+    result = asyncio.run(ask_model())
+    print(f"\n{printable(result['answer']) or 'ERROR: ' + result['problem']}\n")
     if result["proposal"]:
         print(f"{describe(result['proposal'])}\n")
     print(
         f"{result['model']}: {result['requests']} requests, {result['tool_calls']} tool calls, "
         f"{result['seconds']} seconds, ${result['cost']:.4f}\nLog: {log.path.relative_to(ROOT)}"
     )
-    return 1 if result["problem"] else 0
+    if result["problem"]:
+        return 1
+    # Without a person at the keyboard, a proposal is only printed.
+    if result["proposal"] and sys.stdin.isatty():
+        print()
+        return 0 if decide(result["proposal"], log) else 1
+    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+    sys.exit(main())

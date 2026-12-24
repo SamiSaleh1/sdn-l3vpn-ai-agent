@@ -147,7 +147,7 @@ def test_the_proposal_is_kept_for_the_engineer(ask, model):
     wrong = ("propose_change", arguments | {"changes": [{"path": "nothing", "new_value": 1}]})
     provider = Provider([answer([("propose_change", arguments)]), answer([wrong]), answer(text="Done")])
     summary, log = ask(model, provider)
-    assert summary["proposal"]["arguments"] == arguments
+    assert summary["proposal"]["reason"] == "Wrong AS"
     assert summary["proposal"]["router-changes"]["pe1"][0]["now"] == 65099
     assert log[-1]["proposal"] == summary["proposal"]
     assert ask(model, Provider([answer(text="Done")]))[0]["proposal"] is None

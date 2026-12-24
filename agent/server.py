@@ -93,16 +93,47 @@ def _ask_controller(path: str, body: bytes | None = None) -> dict:
     except urllib.error.HTTPError as err:
         if err.code == 404:
             raise ToolError("The controller does not know this VPN service") from err
-        raise ToolError(f"The controller answered with the error {err.code}: {_reason(err)}") from err
+        raise ToolError(f"The controller answered with the error {err.code}: {reason_of(err)}") from err
     except (OSError, ValueError) as err:
         raise ToolError(f"The controller cannot be read: {err}") from err
 
 
-def _reason(err: urllib.error.HTTPError) -> str:
+def reason_of(err: urllib.error.HTTPError) -> str:
     try:
         return json.load(err)["ietf-restconf:errors"]["error"][0]["error-message"]
     except (OSError, ValueError, LookupError, TypeError):
         return "no explanation"
+
+
+def make_proposal(
+    vpn_id: str, reason: str, changes: list[tuple[str, Any]], read_services: Callable, try_service: Callable
+) -> tuple[dict, dict]:
+    """Make the dry run of a correction. Return its result, and the new service."""
+    model = load_model()
+    service = read_services(f"/vpn-service={vpn_id}")[SERVICE][0]
+    service.pop("status", None)
+    service_changes = []
+    try:
+        for path, new in changes:
+            old, service = change_value(model, service, path, new)
+            service_changes.append({"path": path, "now": old, "new": new})
+    except InvalidRequest as err:
+        raise ToolError(f"The proposal is not correct: {err}") from err
+    routers = try_service(vpn_id, service)["routers"]
+    refused = [answer["reason"] for answer in routers.values() if not answer["accepted"]]
+    if refused:
+        raise ToolError(f"The dry run failed, a router would refuse: {'; '.join(refused)}")
+    differences = {pe: answer["differences"] for pe, answer in routers.items() if answer["differences"]}
+    if not differences and all(change["now"] == change["new"] for change in service_changes):
+        raise ToolError("This proposal changes nothing: the routers already have this configuration")
+    proposal = {
+        "vpn-id": vpn_id,
+        "reason": reason,
+        "service-changes": service_changes,
+        "router-changes": differences,
+        "dry-run": "Every router would accept. Nothing is applied",
+    }
+    return proposal, service
 
 
 def create_server(
@@ -261,30 +292,8 @@ def create_server(
         a router does not have what the service asks for: the controller then proposes to write the
         service on the routers again.
         """
-        model = load_model()
-        service = read_services(f"/vpn-service={vpn_id}")[SERVICE][0]
-        service.pop("status", None)
-        service_changes = []
-        try:
-            for change in changes:
-                old, service = change_value(model, service, change.path, change.new_value)
-                service_changes.append({"path": change.path, "now": old, "new": change.new_value})
-        except InvalidRequest as err:
-            raise ToolError(f"The proposal is not correct: {err}") from err
-        routers = try_service(vpn_id, service)["routers"]
-        refused = [answer["reason"] for answer in routers.values() if not answer["accepted"]]
-        if refused:
-            raise ToolError(f"The dry run failed, a router would refuse: {'; '.join(refused)}")
-        differences = {pe: answer["differences"] for pe, answer in routers.items() if answer["differences"]}
-        if not differences and all(change["now"] == change["new"] for change in service_changes):
-            raise ToolError("This proposal changes nothing: the routers already have this configuration")
-        return {
-            "vpn-id": vpn_id,
-            "reason": reason,
-            "service-changes": service_changes,
-            "router-changes": differences,
-            "dry-run": "Every router would accept. Nothing is applied",
-        }
+        values = [(change.path, change.new_value) for change in changes]
+        return make_proposal(vpn_id, reason, values, read_services, try_service)[0]
 
     return server
 

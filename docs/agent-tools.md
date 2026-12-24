@@ -27,7 +27,8 @@ receives the reason and can correct its proposal.
 ## Safety
 
 - **No tool changes anything.** The program imports the function that reads a router, not the one
-  that changes it. `propose_change` can only ask the controller for a dry run.
+  that changes it. `propose_change` can only ask the controller for a dry run. The program that
+  applies an approved proposal ([agent.md](agent.md)) is not a tool.
 - **Fixed list of tools.** The model cannot send a command or a path of its own: it chooses a tool,
   a router from a list, and a name that contains only a-z, 0-9 and `-`.
 - **Login data is removed** from the answers before the model sees them.

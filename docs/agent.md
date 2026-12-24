@@ -2,7 +2,7 @@
 
 `agent/diagnose.py` answers a question about the network, for example "Why can't site A reach
 site B?". A language model chooses which [tools](agent-tools.md) to use and explains the cause.
-It can propose a correction, but it cannot change anything.
+It can propose a correction, which is applied only if you approve it.
 
     python -m agent.diagnose "Why can't site A reach site B in VPN cust-a?"
     python -m agent.diagnose "..." --model gpt-6-luna
@@ -25,6 +25,27 @@ writes.
 | `models.py` | The connection to the two companies, and the prices |
 | `connection.py` | How the program with the tools is started |
 | `server.py` | The tools |
+| `apply.py` | The approval and the application. The model cannot reach this file |
+
+## Approval
+
+After a proposal, the program asks: `Apply this proposal?` Only the complete word `yes` is an
+approval. Then the program:
+
+1. makes the dry run again, and stops if the result is not exactly what you approved;
+2. asks the controller to replace the service (`PUT`), on all its routers or on none;
+3. reads the state of the VPN until it is up, for 3 minutes at most.
+
+The state "up" means that the network instances and the BGP sessions work. A ping between the sites
+is the final check. If no person is at the keyboard (input from a file or another program), the
+proposal is only printed.
+
+Limits:
+
+- Between the second dry run and the change there is a short time in which another person can
+  change a router. The controller then writes the approved configuration over that change.
+- The API of the controller has no login. A program on the same machine can use `PUT` without this
+  approval.
 
 ## Models
 
@@ -61,7 +82,8 @@ The program that runs the tools does not receive the keys, and they are not writ
 
 Each question creates a file in `agent-logs/`, which Git ignores. Each line is a JSON object: the
 question, each answer of the model with its tokens and total cost, each tool with its arguments and
-answer, and the end with the time in seconds. The costs are calculated from the prices above; the
+answer, the end with the time in seconds, then your decision with your user name, and the result of
+the change. The costs are calculated from the prices above; the
 invoice of the company is the reference.
 
 ## Data sent to the companies
