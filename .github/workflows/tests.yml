@@ -1,0 +1,39 @@
+# Runs on GitHub's machines after each push. No router is needed: the tests use
+# simulated ones. The test on the real lab is tools/lab_test.py.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the libraries
+        run: python -m pip install -r requirements.txt
+
+      - name: Look for mistakes in the code
+        run: ruff check
+
+      - name: Run the tests
+        run: python -m pytest
+
+      - name: Check the valid examples
+        run: python tools/validate_l3nm.py examples/*.json
+
+      - name: Compare the translation with the configuration written by hand
+        run: python tools/show_config.py examples/cust-a.json --compare

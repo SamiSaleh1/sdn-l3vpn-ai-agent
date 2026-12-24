@@ -156,7 +156,10 @@ def test_unknown_router(router, tmp_path):
         read_description("127.0.0.1", "ethernet-1/1", router.port)
 
 
-def test_router_is_not_reachable(router):
-    router.door.close()
-    with pytest.raises(RouterError):
-        read_description("127.0.0.1", "ethernet-1/1", router.port)
+def test_router_is_not_reachable(router, tmp_path):
+    with socket.socket() as closed:
+        closed.bind(("127.0.0.1", 0))  # reserved, but nothing listens on it
+        port = closed.getsockname()[1]
+        write_known_hosts(tmp_path, port, router.key)
+        with pytest.raises(RouterError):
+            read_description("127.0.0.1", "ethernet-1/1", port)

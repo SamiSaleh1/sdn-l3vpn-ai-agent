@@ -22,9 +22,9 @@ from controller.model import InvalidRequest, load_model, read_service  # noqa: E
 TIMES = 5
 
 
-def timed(action: Callable[[], object]) -> tuple[object, float]:
+def timed(action: Callable, *arguments: str) -> tuple[object, float]:
     start = time.perf_counter()
-    return action(), time.perf_counter() - start
+    return action(*arguments), time.perf_counter() - start
 
 
 def compare(address: str, interface: str, final_text: str) -> bool:
@@ -42,7 +42,7 @@ def compare(address: str, interface: str, final_text: str) -> bool:
     for number in range(1, TIMES + 1):
         for name in write:
             text = f"test {number} written with {name}"
-            durations[name, "write"].append(timed(lambda: write[name](text))[1])
+            durations[name, "write"].append(timed(write[name], text)[1])
             for reader in read:
                 value, seconds = timed(read[reader])
                 durations[reader, "read"].append(seconds)

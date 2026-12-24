@@ -1,0 +1,6 @@
+# Settings of ruff, the program that looks for mistakes in the Python code.
+line-length = 120
+
+[lint]
+# E, F: errors and unused names. I: order of imports. B: common bugs.
+select = ["E", "F", "I", "B"]

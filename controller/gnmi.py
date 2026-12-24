@@ -127,7 +127,8 @@ def _call(address: str, port: int, name: str, request: SetRequest | GetRequest, 
             grpc.channel_ready_future(channel).result(timeout=connect_seconds)
             return getattr(gNMIStub(channel), name)(request, metadata=login, timeout=ANSWER_SECONDS)
         except grpc.FutureTimeoutError as err:
-            raise RouterError(f"{address}: no secure connection on port {port} after {connect_seconds} seconds") from err
+            message = f"{address}: no secure connection on port {port} after {connect_seconds} seconds"
+            raise RouterError(message) from err
         except grpc.RpcError as err:
             not_found = err.code() == grpc.StatusCode.NOT_FOUND
             raise RouterError(f"{address}: {err.details()}", not_found) from err
