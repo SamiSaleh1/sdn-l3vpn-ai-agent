@@ -20,6 +20,21 @@ with both protocols shows what differs.
 router to validate it, then makes it active with `commit`. On SR Linux this copy is shared
 between users, so the controller locks it first.
 
+## Measurements
+
+`tools/compare_protocols.py`, on PE1 (SR Linux 26.7.2 in Containerlab), 2026-12-24.
+Median time in seconds, with a new connection for each operation:
+
+| | Write | Read |
+|---|---|---|
+| NETCONF | 1.29 | 0.87 |
+| gNMI | 0.22 | 0.23 |
+
+There were 5 writes with each protocol, and each value was read with both protocols (10
+reads each); all values were the same. The times include opening the connection, which the
+test does not measure separately. They describe this lab and these two Python libraries,
+not the protocols in general.
+
 ## Choice for this project
 
 gNMI for the VPNs:
