@@ -2,6 +2,7 @@
 
 Usage: python tools/call_tool.py                                   (list the tools)
        python tools/call_tool.py get_bgp_neighbors pe1 cust-a      (call one tool)
+       python tools/call_tool.py propose_change cust-a "a test" "[]"
 """
 import asyncio
 import json
@@ -31,6 +32,8 @@ async def main(arguments: list[str]) -> int:
         if len(values) != len(parameters):
             print(f"Usage: {name} {' '.join(parameters)}")
             return 1
+        # A list is written in JSON.
+        values = [json.loads(value) if value.startswith("[") else value for value in values]
         result = await client.call_tool(name, dict(zip(parameters, values, strict=True)))
         for block in result.content:
             try:

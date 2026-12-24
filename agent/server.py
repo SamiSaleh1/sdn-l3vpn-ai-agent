@@ -1,6 +1,7 @@
 """MCP server: the tools that the AI agent uses to look at the network.
 
-Every tool only reads. No function that changes a router or a VPN service is imported here.
+Every tool only reads, or tries a change without applying it (propose_change).
+No function that changes a router or a VPN service is imported here.
 The agent starts this program and talks to it through its standard input and output.
 
 Settings: the variables of controller/gnmi.py, and
@@ -8,21 +9,21 @@ SDN_CONTROLLER_URL  address of the controller (default: http://127.0.0.1:8000)
 """
 import json
 import os
-import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from controller.api import INVENTORY, SERVICES_URL
+from controller.dryrun import without_modules
 from controller.gnmi import RouterError
 from controller.gnmi import read as gnmi_read
-from controller.model import SERVICE
+from controller.model import SERVICE, InvalidRequest, change_value, load_model
 
 Router = Literal["pe1", "pe2", "p"]
 Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9-]{0,31}$")]
@@ -54,13 +55,20 @@ ROUTE_FIELDS = ("ipv4-prefix", "route-type", "route-owner", "active", "metric", 
 def clean(value: object) -> object:
     """Remove what the language model does not need: module names, and any login data."""
     if isinstance(value, dict):
-        members = {re.sub(r"^srl_nokia-[\w-]+:", "", name): child for name, child in value.items()}
+        members = {without_modules(name): child for name, child in value.items()}
         return {name: clean(child) for name, child in members.items() if name != "authentication"}
     if isinstance(value, list):
         return [clean(child) for child in value]
-    if isinstance(value, str):
-        return re.sub(r"^srl_nokia-[\w-]+:", "", value)
-    return value
+    return without_modules(value)
+
+
+class ServiceChange(BaseModel):
+    path: str = Field(
+        description="Path of an existing value in the answer of get_vpn_service. A list entry is chosen "
+        "with its identifier, for example: vpn-nodes/vpn-node=pe1/vpn-network-accesses/"
+        "vpn-network-access=ce1/routing-protocols/routing-protocol=bgp/bgp/peer-as"
+    )
+    new_value: Any = Field(description="The value to write there, with the same JSON type as the old one")
 
 
 def pick(value: dict, fields: tuple[str, ...]) -> dict:
@@ -68,20 +76,39 @@ def pick(value: dict, fields: tuple[str, ...]) -> dict:
 
 
 def read_controller(path: str) -> dict:
+    return _ask_controller(path)
+
+
+def try_change(vpn_id: str, service: dict) -> dict:
+    """Ask the controller for a dry run: this address never changes anything."""
+    return _ask_controller(f"/vpn-service={vpn_id}/dry-run", json.dumps({SERVICE: [service]}).encode())
+
+
+def _ask_controller(path: str, body: bytes | None = None) -> dict:
+    """Without a body, the request is a GET. With a body, it is a POST."""
     url = os.environ.get("SDN_CONTROLLER_URL", "http://127.0.0.1:8000") + SERVICES_URL + path
     try:
-        with urllib.request.urlopen(url, timeout=CONTROLLER_SECONDS) as answer:
+        with urllib.request.urlopen(url, body, timeout=CONTROLLER_SECONDS) as answer:
             return json.load(answer)
     except urllib.error.HTTPError as err:
         if err.code == 404:
             raise ToolError("The controller does not know this VPN service") from err
-        raise ToolError(f"The controller answered with the error {err.code}") from err
+        raise ToolError(f"The controller answered with the error {err.code}: {_reason(err)}") from err
     except (OSError, ValueError) as err:
         raise ToolError(f"The controller cannot be read: {err}") from err
 
 
-def create_server(read: Callable = gnmi_read, read_services: Callable = read_controller) -> MCPServer:
-    """Create the server. The tests replace "read" and "read_services" with simulated ones."""
+def _reason(err: urllib.error.HTTPError) -> str:
+    try:
+        return json.load(err)["ietf-restconf:errors"]["error"][0]["error-message"]
+    except (OSError, ValueError, LookupError, TypeError):
+        return "no explanation"
+
+
+def create_server(
+    read: Callable = gnmi_read, read_services: Callable = read_controller, try_service: Callable = try_change
+) -> MCPServer:
+    """Create the server. The tests replace the three functions with simulated ones."""
     server = MCPServer("sdn-network-reader", log_level="WARNING")
     inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
     # The P router carries no VPN, so the controller does not know it.
@@ -222,6 +249,42 @@ def create_server(read: Callable = gnmi_read, read_services: Callable = read_con
         paths += [f"/routing-policy/policy[name={name}]" for name in sorted(policies)]
         used = {path: get(router, path, config_only=True) for path in paths}
         return {f"/network-instance[name={network_instance}]": config} | used
+
+    @tool
+    def propose_change(vpn_id: Name, reason: str, changes: list[ServiceChange]) -> dict:
+        """Propose a correction of one VPN service. NOTHING IS APPLIED: an engineer decides later.
+
+        The controller checks the proposal and makes a dry run: it shows what would change on each
+        router, and each router says if it would accept.
+
+        changes: the values to change in the service. Use an empty list if the service is right but
+        a router does not have what the service asks for: the controller then proposes to write the
+        service on the routers again.
+        """
+        model = load_model()
+        service = read_services(f"/vpn-service={vpn_id}")[SERVICE][0]
+        service.pop("status", None)
+        service_changes = []
+        try:
+            for change in changes:
+                old, service = change_value(model, service, change.path, change.new_value)
+                service_changes.append({"path": change.path, "now": old, "new": change.new_value})
+        except InvalidRequest as err:
+            raise ToolError(f"The proposal is not correct: {err}") from err
+        routers = try_service(vpn_id, service)["routers"]
+        refused = [answer["reason"] for answer in routers.values() if not answer["accepted"]]
+        if refused:
+            raise ToolError(f"The dry run failed, a router would refuse: {'; '.join(refused)}")
+        differences = {pe: answer["differences"] for pe, answer in routers.items() if answer["differences"]}
+        if not differences and all(change["now"] == change["new"] for change in service_changes):
+            raise ToolError("This proposal changes nothing: the routers already have this configuration")
+        return {
+            "vpn-id": vpn_id,
+            "reason": reason,
+            "service-changes": service_changes,
+            "router-changes": differences,
+            "dry-run": "Every router would accept. Nothing is applied",
+        }
 
     return server
 

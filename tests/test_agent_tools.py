@@ -18,7 +18,7 @@ BODY = json.loads((ROOT / "examples" / "cust-a.json").read_text(encoding="utf-8"
 VRF = "/network-instance[name=cust-a]"
 TOOLS = {
     "list_vpn_services", "get_vpn_service", "get_interfaces",
-    "get_bgp_neighbors", "get_routes", "get_configuration",
+    "get_bgp_neighbors", "get_routes", "get_configuration", "propose_change",
 }  # fmt: skip
 
 STATE = {
@@ -170,7 +170,7 @@ def test_controller_not_running(monkeypatch):
     assert "The controller cannot be read" in result.content[0].text
 
 
-def test_the_server_only_reads():
+def test_the_server_changes_nothing():
     """The real program, started like the agent starts it."""
 
     async def list_tools():

@@ -42,6 +42,12 @@ class Store:
                 )
         return vni
 
+    def update(self, service: dict) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute(
+                "UPDATE vpn_service SET body = ? WHERE vpn_id = ?", (json.dumps(service), service["vpn-id"])
+            )
+
     def delete(self, vpn_id: str) -> None:
         with closing(self._connect()) as db, db:
             db.execute("DELETE FROM vpn_service WHERE vpn_id = ?", (vpn_id,))

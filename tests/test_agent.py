@@ -91,11 +91,15 @@ class Provider:
 def ask(tmp_path):
     """Run the agent on the simulated network: returns the summary and the lines of the log."""
 
+    def try_service(vpn_id, service):
+        difference = {"path": "/peer-as", "now": 65099, "new": 65001}
+        return {"routers": {"pe1": {"differences": [difference], "accepted": True}}}
+
     def run(model, provider, max_cost=1.0):
         network, log = Network(), Log(tmp_path, model)
 
         async def start():
-            async with Client(create_server(network.read, network.read_services)) as tools:
+            async with Client(create_server(network.read, network.read_services, try_service)) as tools:
                 return await diagnose("Why?", model, tools, log, max_cost, provider.client(model))
 
         summary = asyncio.run(start())
@@ -134,6 +138,19 @@ def test_the_agent_uses_the_tools_then_concludes(ask, model):
         assert [r["call_id"] for r in results] == ["id0", "id1"]
         assert second["store"] is False
     assert "65099" in json.dumps(results[0])
+
+
+@both_models
+def test_the_proposal_is_kept_for_the_engineer(ask, model):
+    answer = ANSWER[model]
+    arguments = {"vpn_id": "cust-a", "reason": "Wrong AS", "changes": []}
+    wrong = ("propose_change", arguments | {"changes": [{"path": "nothing", "new_value": 1}]})
+    provider = Provider([answer([("propose_change", arguments)]), answer([wrong]), answer(text="Done")])
+    summary, log = ask(model, provider)
+    assert summary["proposal"]["arguments"] == arguments
+    assert summary["proposal"]["router-changes"]["pe1"][0]["now"] == 65099
+    assert log[-1]["proposal"] == summary["proposal"]
+    assert ask(model, Provider([answer(text="Done")]))[0]["proposal"] is None
 
 
 @both_models

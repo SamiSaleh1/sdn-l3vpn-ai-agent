@@ -2,7 +2,7 @@
 
 `agent/diagnose.py` answers a question about the network, for example "Why can't site A reach
 site B?". A language model chooses which [tools](agent-tools.md) to use and explains the cause.
-It cannot change anything.
+It can propose a correction, but it cannot change anything.
 
     python -m agent.diagnose "Why can't site A reach site B in VPN cust-a?"
     python -m agent.diagnose "..." --model gpt-6-luna
@@ -13,6 +13,11 @@ It cannot change anything.
 2. The model asks for one or more tools. The program runs them and sends the answers back.
 3. This repeats until the model gives its conclusion: cause, place, evidence, proposed correction
    and certainty.
+
+If a change of the VPN service corrects the cause, the model calls `propose_change`. The program then
+prints the proposal: the values now, the new values, and the result of the
+[dry run](modify-dry-run.md). This text comes from the dry run, except the reason, which the model
+writes.
 
 | File in `agent/` | Content |
 |---|---|

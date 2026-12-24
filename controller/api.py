@@ -14,9 +14,11 @@ from fastapi.staticfiles import StaticFiles
 
 from controller.checks import Conflict, check_conflicts, check_service
 from controller.deploy import Change, DeployError, deploy
+from controller.dryrun import dry_run
 from controller.gnmi import RouterError
 from controller.gnmi import read as gnmi_read
 from controller.gnmi import send as gnmi_send
+from controller.jsonrpc import validate as router_validate
 from controller.model import SERVICE, InvalidRequest, load_model, read_service
 from controller.srlinux import paths_to_delete, state_paths, translate
 from controller.store import Store
@@ -50,9 +52,12 @@ def deploy_error(err: DeployError) -> RestconfError:
 
 
 def create_app(
-    db_path: str | None = None, send: Callable = gnmi_send, read: Callable = gnmi_read
+    db_path: str | None = None,
+    send: Callable = gnmi_send,
+    read: Callable = gnmi_read,
+    validate: Callable = router_validate,
 ) -> FastAPI:
-    """Create the application. The tests replace "send" and "read" with simulated routers."""
+    """Create the application. The tests replace the last three with simulated routers."""
     app = FastAPI(title="SDN controller: L3VPN services", default_response_class=YangJSON)
     model = load_model()
     inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
@@ -82,6 +87,39 @@ def create_app(
             status = "op-unknown"  # a router does not answer
         return {**row["body"], "status": {"oper-status": {"status": f"ietf-vpn-common:{status}"}}}
 
+    def checked(body: object, vpn_id: str | None = None) -> dict:
+        """Return the service of a request, once it has passed every check of the controller."""
+        try:
+            service = read_service(model, body)
+            check_service(service, inventory)
+        except InvalidRequest as err:
+            raise RestconfError(400, "invalid-value", str(err)) from err
+        if vpn_id not in (None, service["vpn-id"]):
+            raise RestconfError(400, "invalid-value", f"The vpn-id must stay {vpn_id}")
+        return service
+
+    def refuse_conflicts(service: dict) -> None:
+        others = [row["body"] for row in store.all() if row["vpn_id"] != service["vpn-id"]]
+        try:
+            check_conflicts(service, others)
+        except Conflict as err:
+            raise RestconfError(409, "in-use", str(err)) from err
+
+    def modification(row: dict, service: dict) -> dict[str, Change]:
+        """Return the change of each PE that uses the old or the new version of a service."""
+        old, new = translate(row["body"], row["vni"]), translate(service, row["vni"])
+        changes = {}
+        for pe in old | new:
+            before, after = old.get(pe, {}), new.get(pe, {})
+            changes[pe] = Change(
+                inventory[pe]["address"],
+                replace=after,
+                delete=[path for path in paths_to_delete(before) if path not in after],
+                undo_replace=before,
+                undo_delete=[path for path in paths_to_delete(after) if path not in before],
+            )
+        return changes
+
     @app.get(SERVICES_URL)
     def list_services() -> YangJSON:
         services = [with_status(row) for row in store.all()]
@@ -93,19 +131,12 @@ def create_app(
 
     @app.post(SERVICES_URL, status_code=201)
     def create_service(body: object = Depends(json_body)) -> Response:
-        try:
-            service = read_service(model, body)
-            check_service(service, inventory)
-        except InvalidRequest as err:
-            raise RestconfError(400, "invalid-value", str(err)) from err
+        service = checked(body)
         name = service["vpn-id"]
         with writing:
             if store.get(name):
                 raise RestconfError(409, "resource-denied", f"{name} already exists")
-            try:
-                check_conflicts(service, [row["body"] for row in store.all()])
-            except Conflict as err:
-                raise RestconfError(409, "in-use", str(err)) from err
+            refuse_conflicts(service)
             # Saved first, so that a service on the routers is always known here.
             vni = store.add(service)
             if vni is None:
@@ -121,6 +152,33 @@ def create_app(
                     store.delete(name)
                 raise deploy_error(err) from err
         return Response(status_code=201, headers={"Location": f"{SERVICES_URL}/vpn-service={name}"})
+
+    @app.put(SERVICES_URL + "/vpn-service={vpn_id}", status_code=204)
+    def replace_service(vpn_id: str, body: object = Depends(json_body)) -> Response:
+        """Replace a service. With the same content, it corrects routers that were changed by hand."""
+        service = checked(body, vpn_id)
+        with writing:
+            row = find(vpn_id)
+            refuse_conflicts(service)
+            try:
+                deploy(modification(row, service), send)
+            except DeployError as err:
+                raise deploy_error(err) from err
+            store.update(service)
+        return Response(status_code=204)
+
+    @app.post(SERVICES_URL + "/vpn-service={vpn_id}/dry-run")
+    def try_service(vpn_id: str, body: object = Depends(json_body)) -> JSONResponse:
+        """Make every check of a replacement and show its effect. Nothing is changed or saved."""
+        service = checked(body, vpn_id)
+        with writing:
+            row = find(vpn_id)
+            refuse_conflicts(service)
+            try:
+                routers = dry_run(modification(row, service), read, validate)
+            except RouterError as err:
+                raise RestconfError(500, "operation-failed", f"The dry run is not complete: {err}") from err
+        return JSONResponse({"routers": routers})
 
     @app.delete(SERVICES_URL + "/vpn-service={vpn_id}", status_code=204)
     def delete_service(vpn_id: str) -> Response:
