@@ -1,5 +1,7 @@
 # Evaluation of the agent: the method
 
+The results are in [evaluation-report.md](evaluation-report.md).
+
 `tools/evaluate.py` creates each prepared failure of `tools/failures.py` in the lab, asks each model
 the same question, and saves the answers.
 
