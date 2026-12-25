@@ -30,7 +30,11 @@ asks Docker, which knows it because of the `aliases` in `lab/sdn.clab.yml`.
 
 ## Run on the machine of the lab
 
-The lab must be running, and the image must be built (see `docs/docker.md`).
+The lab must be running, and the image must be built (see `docs/docker.md`). `kind` and `kubectl` must be installed
+(tested with versions 0.33.0 and 1.37.4). On the machine of the lab, this Linux limit was also raised before creating
+the cluster, because kind needs many file watchers:
+
+    sudo sysctl fs.inotify.max_user_instances=512
 
     kind create cluster --config k8s/kind.yaml
     docker network connect clab sdn-control-plane
