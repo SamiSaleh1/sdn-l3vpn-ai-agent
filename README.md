@@ -166,8 +166,7 @@ The controller also runs [in Docker](docs/docker.md) and [on Kubernetes](docs/ku
 - The API has no login, so it must stay on the local machine.
 - The data that the agent reads is sent to the company of the chosen language model.
 
-This is a learning and demonstration project, not production software. It was built by one student with the help of an AI
-assistant (Claude) for the code and the documents.
+This is a learning and demonstration project, not production software.
 
 ## Résumé en français
 
