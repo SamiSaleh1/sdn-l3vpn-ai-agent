@@ -40,6 +40,26 @@ that work on a lab of five virtual routers:
 PE1, PE2 and P run Nokia SR Linux. CE1 and CE2, the customer routers, run FRR. The details and the reasons for each choice
 are in the [design document](docs/design.md).
 
+## Example
+
+PE2 has a wrong AS number for the customer router CE2, so the two sites cannot communicate. This is a real answer of the
+agent, shortened, from the model `gpt-6-luna`: 10 tool calls, 19 seconds, less than US$0.001.
+
+```text
+Question: Why can't site A reach site B in VPN cust-a?
+
+Cause:     the service expects AS 65002, but pe2 uses AS 65099. The BGP session is not established.
+Where:     pe2, network instance cust-a, BGP customer group for neighbor 192.168.2.2.
+Proposal:  /network-instance[name=cust-a]/protocols/bgp/group[group-name=customer]/peer-as
+           65099 -> 65002
+Dry run:   Every router would accept. Nothing is applied
+```
+
+A person approved the proposal, the controller applied it, and the VPN came up again. The
+[web page](docs/web-page.md) of the controller shows the state that it reads from the routers:
+
+![Web page of the controller: VPN cust-a is up on pe1 and pe2](docs/images/web-page.png)
+
 ## Try it without the lab
 
 You need Git and Python 3.12. No router and no API key are needed: the tests use simulated routers.
